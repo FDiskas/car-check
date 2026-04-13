@@ -5,7 +5,7 @@ import { staticPlugin } from '@elysiajs/static'
 import { openapi, fromTypes } from '@elysiajs/openapi'
 import { CONFIG } from './config'
 
-const DEBUG = true // Toggle this for verbose logs
+const DEBUG = false // Toggle this for verbose logs
 
 puppeteer.use(StealthPlugin())
 
@@ -70,11 +70,25 @@ const browser = await puppeteer.launch({
 })
 
 const app = new Elysia()
-	.use(openapi({ path: '/api', references: fromTypes() }))
 	.use(await staticPlugin({ prefix: '/' }))
+	.use(
+		openapi({
+			path: '/api',
+			references: fromTypes(),
+			exclude: { paths: ['/*'] },
+			documentation: {
+				info: {
+					title: 'Vehicle Data API',
+					description:
+						'API to fetch vehicle registration and insurance data from official sources.',
+					version: '1.0.0'
+				}
+			}
+		})
+	)
 	// --- REGITRA ENDPOINT ---
 	.post(
-		'/fetch-vehicle',
+		'/api/fetch-vehicle',
 		async ({ body }) => {
 			const { registrationNo, vin, plateNo } = body
 			let page: any = null
@@ -169,7 +183,7 @@ const app = new Elysia()
 	)
 	// --- CAB INSURANCE ENDPOINT ---
 	.post(
-		'/fetch-insurance',
+		'/api/fetch-insurance',
 		async ({ body }) => {
 			const cleanPlate = body.plateNo.toUpperCase().trim()
 			const accidentTime = formatAccidentTime()
@@ -205,26 +219,28 @@ const app = new Elysia()
 					)
 				}
 
-				// 3. Detailed Company Info
-				const companyData = await cabRequest(
-					{
-						action: 'handle_get_insurance_company',
-						nonce,
-						policyno: mainInfo.contractNo, // Extract policy number without country code
-						insurancecompany: mainInfo.insurer,
-						accidenttime: accidentTime
-					},
-					'handle_get_insurance_company'
-				)
+				// 3. Detailed Company Info (not working)
+				// const companyData = await cabRequest(
+				// 	{
+				// 		action: 'handle_get_insurance_company',
+				// 		nonce,
+				// 		policyno: mainInfo.contractNo, // Extract policy number without country code
+				// 		insurancecompany: mainInfo.insurer,
+				// 		accidenttime: accidentTime
+				// 	},
+				// 	'handle_get_insurance_company'
+				// )
 
 				return {
 					success: true,
 					plate: cleanPlate,
+					vin: insuranceData?.data?.main?.vehicleVIN || null,
 					policy: mainInfo.policyNo,
 					insurer: mainInfo.insurerName,
+					insurerLogo: mainInfo.logo,
 					raw: {
-						base: insuranceData,
-						details: companyData
+						...insuranceData
+						// details: companyData
 					}
 				}
 			} catch (error: any) {
