@@ -1,0 +1,20 @@
+### Fetch Vehicle Data
+POST http://localhost:3000/fetch-vehicle
+Content-Type: application/json
+
+{
+  "registrationNo": "I052920",
+  "vin": "WBANV1C59AC158256",
+  "plateNo": "KNS754"
+}
+
+
+### Fetch Vehicle Data
+POST http://localhost:3000/fetch-vehicle
+Content-Type: application/json
+
+{
+  "registrationNo": "",
+  "vin": "JF1BE9LR52G020574",
+  "plateNo": "KHH214"
+}
