@@ -181,6 +181,31 @@ const app = new Elysia()
 			})
 		}
 	)
+	// --- VIN DECODE ENDPOINT (proxies api.auto.dev, keeps API key server-side) ---
+	.post(
+		'/api/decode-vin',
+		async ({ body }) => {
+			const apiKey = Bun.env.AUTO_DEV_API_KEY
+			if (!apiKey) return { error: 'AUTO_DEV_API_KEY not configured' }
+
+			const vin = body.vin.trim().toUpperCase()
+			if (!vin) return { error: 'VIN is required' }
+
+			try {
+				const res = await fetch(
+					`https://api.auto.dev/vin/${encodeURIComponent(vin)}?apiKey=${apiKey}`,
+					{ headers: { Accept: 'application/json' } }
+				)
+				if (!res.ok) return { error: `VIN decode failed: ${res.status}` }
+				const { api, links, examples, photos, discover, actions, user, ...carData } =
+					await res.json()
+				return carData
+			} catch (err: any) {
+				return { error: err.message }
+			}
+		},
+		{ body: t.Object({ vin: t.String() }) }
+	)
 	// --- CAB INSURANCE ENDPOINT ---
 	.post(
 		'/api/fetch-insurance',
