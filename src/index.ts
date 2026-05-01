@@ -39,9 +39,10 @@ class Semaphore {
 const browserSemaphore = new Semaphore(Math.max(1, MAX_BROWSER_CONCURRENCY))
 
 const runRegitraWorker = async (payload: FetchVehicleBody) => {
-	const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString(
-		'base64'
-	)
+	const encodedPayload = Buffer.from(
+		JSON.stringify(payload),
+		'utf8'
+	).toString('base64')
 
 	const worker = Bun.spawn({
 		cmd: ['bun', 'src/regitra-worker.ts', encodedPayload],

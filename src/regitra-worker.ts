@@ -108,7 +108,9 @@ const main = async () => {
 	const encodedPayload = Bun.argv[2]
 	if (!encodedPayload) throw new Error('Missing worker payload')
 
-	const decodedPayload = Buffer.from(encodedPayload, 'base64').toString('utf8')
+	const decodedPayload = Buffer.from(encodedPayload, 'base64').toString(
+		'utf8'
+	)
 	const body = JSON.parse(decodedPayload) as FetchVehicleBody
 	const result = await runRegitraTask(body)
 
