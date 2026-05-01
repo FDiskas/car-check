@@ -1,17 +1,19 @@
 import { Elysia, t } from 'elysia'
-import puppeteer from 'puppeteer-extra'
-import StealthPlugin from 'puppeteer-extra-plugin-stealth'
 import { staticPlugin } from '@elysiajs/static'
 import { openapi, fromTypes } from '@elysiajs/openapi'
-import { CONFIG } from './config'
 
 const DEBUG = false // Toggle this for verbose logs
 
-puppeteer.use(StealthPlugin())
-
-const MAX_BROWSER_CONCURRENCY = Number(
-	Bun.env.MAX_BROWSER_CONCURRENCY ?? 2
+const MAX_BROWSER_CONCURRENCY = Number(Bun.env.MAX_BROWSER_CONCURRENCY ?? 2)
+const REGITRA_WORKER_TIMEOUT_MS = Number(
+	Bun.env.REGITRA_WORKER_TIMEOUT_MS ?? 90000
 )
+
+type FetchVehicleBody = {
+	registrationNo: string
+	vin: string
+	plateNo: string
+}
 
 class Semaphore {
 	private active = 0
@@ -34,15 +36,44 @@ class Semaphore {
 	}
 }
 
-const browserSemaphore = new Semaphore(
-	Math.max(1, MAX_BROWSER_CONCURRENCY)
-)
+const browserSemaphore = new Semaphore(Math.max(1, MAX_BROWSER_CONCURRENCY))
 
+const runRegitraWorker = async (payload: FetchVehicleBody) => {
+	const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString(
+		'base64'
+	)
 
-const PAGE_URL =
-	'https://www.eregitra.lt/services/vehicle-registration/data-search'
-const API_URL =
-	'https://www.eregitra.lt/clients-self-service-backend/public/vehicle/registration-data'
+	const worker = Bun.spawn({
+		cmd: ['bun', 'src/regitra-worker.ts', encodedPayload],
+		stdout: 'pipe',
+		stderr: 'pipe'
+	})
+
+	const timeout = setTimeout(() => {
+		worker.kill()
+	}, REGITRA_WORKER_TIMEOUT_MS)
+
+	try {
+		const [stdout, stderr, exitCode] = await Promise.all([
+			new Response(worker.stdout).text(),
+			new Response(worker.stderr).text(),
+			worker.exited
+		])
+
+		if (exitCode !== 0) {
+			throw new Error(
+				stderr.trim() || `Regitra worker exited with code ${exitCode}`
+			)
+		}
+
+		const output = stdout.trim()
+		if (!output) throw new Error('Regitra worker returned empty output')
+
+		return JSON.parse(output)
+	} finally {
+		clearTimeout(timeout)
+	}
+}
 
 const CAB_CONFIG = {
 	BASE_URL: 'https://www.cab.lt/draustumo-patikra/',
@@ -116,103 +147,27 @@ const app = new Elysia()
 		'/api/fetch-vehicle',
 		async ({ body }) => {
 			return browserSemaphore.run(async () => {
-				const { registrationNo, vin, plateNo } = body
-				let browser: any = null
-				let context: any = null
-				let page: any = null
+				const requestBody = body as FetchVehicleBody
 
 				if (DEBUG) {
-					console.group(`\n🚀 Processing Regitra Request: ${plateNo}`)
+					console.group(
+						`\n🚀 Processing Regitra Request: ${requestBody.plateNo}`
+					)
 				}
 
 				try {
-					browser = await puppeteer.launch({
-						headless: true,
-						args: CONFIG.browserLaunchArgs
-					})
-					context = await browser.createBrowserContext()
-					page = await context.newPage()
-					await page.setUserAgent(CONFIG.browserUserAgent)
-
-					await page.goto(PAGE_URL, {
-						waitUntil: 'networkidle2',
-						timeout: 60000
-					})
-
-					await page.waitForFunction(
-						() =>
-							typeof (window as any).grecaptcha !== 'undefined' &&
-							typeof (window as any).grecaptcha.ready === 'function',
-						{ timeout: 15000 }
-					)
-
-					const token = await page.evaluate(async (siteKey: string) => {
-						return new Promise((resolve, reject) => {
-							const grecaptcha = (window as any).grecaptcha
-							grecaptcha.ready(async () => {
-								try {
-									const t = await grecaptcha.execute(
-										siteKey,
-										{ action: 'submit' }
-									)
-									resolve(t)
-								} catch (err: any) {
-									reject(err.message)
-								}
-							})
-							setTimeout(() => reject('reCAPTCHA timeout'), 10000)
-						})
-					}, CONFIG.reCaptchaSiteKey)
-
-					const cookies = await page.cookies()
-					const cookieHeader = cookies
-						.map((c: { name: string; value: string }) => `${c.name}=${c.value}`)
-						.join('; ')
-
-					await page.close()
-					page = null
-					await context.close()
-					context = null
-
-					const response = await fetch(API_URL, {
-						method: 'POST',
-						headers: {
-							'Content-Type': 'application/json',
-							Accept: 'application/json',
-							Referer: PAGE_URL,
-							Origin: 'https://www.eregitra.lt',
-							Cookie: cookieHeader,
-							'User-Agent': CONFIG.browserUserAgent
-						},
-						body: JSON.stringify({
-							registrationNo,
-							vin,
-							plateNo,
-							technicalInspectionChecked: true,
-							civilInsuranceChecked: true,
-							wantedChecked: false,
-							googleRecaptchaToken: token
-						})
-					})
-
-					const responseText = await response.text()
-					if (!response.ok)
-						throw new Error(`Backend Error ${response.status}`)
-
-					return JSON.parse(responseText)
+					return await runRegitraWorker(requestBody)
 				} catch (error: any) {
 					if (DEBUG)
-						console.error('❌ Regitra Task Failed:', error.message)
-					return { error: 'Automation failed', details: error.message }
-				} finally {
-					if (page) await page.close().catch(() => {})
-					if (context) await context.close().catch(() => {})
-					if (browser) {
-						await browser.close().catch(() => {
-							const proc = browser.process?.()
-							if (proc && !proc.killed) proc.kill('SIGKILL')
-						})
+						console.error(
+							'❌ Regitra Worker Failed:',
+							error.message
+						)
+					return {
+						error: 'Automation worker failed',
+						details: error.message
 					}
+				} finally {
 					if (DEBUG) console.groupEnd()
 				}
 			})
@@ -240,9 +195,18 @@ const app = new Elysia()
 					`https://api.auto.dev/vin/${encodeURIComponent(vin)}?apiKey=${apiKey}`,
 					{ headers: { Accept: 'application/json' } }
 				)
-				if (!res.ok) return { error: `VIN decode failed: ${res.status}` }
-				const { api, links, examples, photos, discover, actions, user, ...carData } =
-					await res.json()
+				if (!res.ok)
+					return { error: `VIN decode failed: ${res.status}` }
+				const {
+					api,
+					links,
+					examples,
+					photos,
+					discover,
+					actions,
+					user,
+					...carData
+				} = await res.json()
 				return carData
 			} catch (err: any) {
 				return { error: err.message }
@@ -284,7 +248,7 @@ const app = new Elysia()
 				if (!mainInfo?.policyNo) {
 					throw new Error(
 						insuranceData?.data?.error ||
-						`No insurance policy found for ${cleanPlate}`
+							`No insurance policy found for ${cleanPlate}`
 					)
 				}
 
