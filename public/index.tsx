@@ -25,11 +25,9 @@ const formatDate = (iso: string | null | undefined) => {
     }
 }
 
-// Formats raw user input → "ABC 123" (standard LT plate)
+// Formats raw user input (allows alphanumeric and space, max 8 chars to prevent cursor jump)
 const formatPlate = (raw: string) => {
-    const cleaned = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 6)
-    if (cleaned.length <= 3) return cleaned
-    return `${cleaned.slice(0, 3)} ${cleaned.slice(3)}`
+    return raw.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 8)
 }
 
 // ── Toast ─────────────────────────────────────────────────────────────────────
@@ -92,7 +90,7 @@ const PlateInput = ({ value, onChange, onSubmit, loading }: {
     return (
         <div className="w-full max-w-3xl mx-auto">
             <div className="flex items-stretch gap-3 bg-white/5 backdrop-blur-xl border border-white/10 rounded-md p-2 shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
-                <div className="lt-plate-strip flex flex-col items-center justify-center px-3 rounded-sm font-mono-plate text-xs font-bold tracking-widest select-none">
+                <div className="lt-plate-strip shrink-0 flex flex-col items-center justify-center px-3 rounded-sm font-mono-plate text-xs font-bold tracking-widest select-none">
                     <span className="text-[10px] leading-none">EU</span>
                     <span className="leading-none mt-1">LT</span>
                 </div>
@@ -103,12 +101,13 @@ const PlateInput = ({ value, onChange, onSubmit, loading }: {
                     onKeyDown={handleKey}
                     placeholder="ABC 123"
                     autoFocus
-                    className="flex-1 bg-transparent border-0 outline-none font-mono-plate text-2xl md:text-4xl font-bold uppercase tracking-wider text-white placeholder:text-white/25 px-2"
+                    maxLength={8}
+                    className="flex-1 w-full min-w-0 bg-transparent border-0 outline-none font-mono-plate text-2xl md:text-4xl font-bold uppercase tracking-wider text-white placeholder:text-white/25 px-2"
                 />
                 <button
                     onClick={onSubmit}
                     disabled={loading}
-                    className="bg-[#F4D03F] hover:bg-[#F1C40F] disabled:opacity-60 disabled:cursor-not-allowed text-black font-display font-bold tracking-tight px-6 md:px-8 rounded-sm transition-colors flex items-center gap-2 shadow-[0_0_20px_rgba(244,208,63,0.25)]"
+                    className="bg-[#F4D03F] hover:bg-[#F1C40F] disabled:opacity-60 disabled:cursor-not-allowed text-black font-display font-bold tracking-tight px-4 md:px-8 shrink-0 rounded-sm transition-colors flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(244,208,63,0.25)]"
                 >
                     {loading ? (
                         <Loader2 className="w-5 h-5 animate-spin" />

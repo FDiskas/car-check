@@ -9,6 +9,36 @@ const DEBUG = false // Toggle this for verbose logs
 
 puppeteer.use(StealthPlugin())
 
+const MAX_BROWSER_CONCURRENCY = Number(
+	Bun.env.MAX_BROWSER_CONCURRENCY ?? 2
+)
+
+class Semaphore {
+	private active = 0
+	private readonly queue: Array<() => void> = []
+
+	constructor(private readonly max: number) {}
+
+	async run<T>(task: () => Promise<T>): Promise<T> {
+		if (this.active >= this.max) {
+			await new Promise<void>((resolve) => this.queue.push(resolve))
+		}
+
+		this.active += 1
+		try {
+			return await task()
+		} finally {
+			this.active -= 1
+			this.queue.shift()?.()
+		}
+	}
+}
+
+const browserSemaphore = new Semaphore(
+	Math.max(1, MAX_BROWSER_CONCURRENCY)
+)
+
+
 const PAGE_URL =
 	'https://www.eregitra.lt/services/vehicle-registration/data-search'
 const API_URL =
@@ -64,11 +94,6 @@ const cabRequest = async (
 	return json
 }
 
-const browser = await puppeteer.launch({
-	headless: true,
-	args: CONFIG.browserLaunchArgs
-})
-
 const app = new Elysia()
 	.use(await staticPlugin({ prefix: '/' }))
 	.use(
@@ -90,88 +115,107 @@ const app = new Elysia()
 	.post(
 		'/api/fetch-vehicle',
 		async ({ body }) => {
-			const { registrationNo, vin, plateNo } = body
-			let page: any = null
+			return browserSemaphore.run(async () => {
+				const { registrationNo, vin, plateNo } = body
+				let browser: any = null
+				let context: any = null
+				let page: any = null
 
-			if (DEBUG) {
-				console.group(`\n🚀 Processing Regitra Request: ${plateNo}`)
-			}
+				if (DEBUG) {
+					console.group(`\n🚀 Processing Regitra Request: ${plateNo}`)
+				}
 
-			try {
-				page = await browser.newPage()
-				await page.setUserAgent(CONFIG.browserUserAgent)
+				try {
+					browser = await puppeteer.launch({
+						headless: true,
+						args: CONFIG.browserLaunchArgs
+					})
+					context = await browser.createBrowserContext()
+					page = await context.newPage()
+					await page.setUserAgent(CONFIG.browserUserAgent)
 
-				await page.goto(PAGE_URL, {
-					waitUntil: 'networkidle2',
-					timeout: 60000
-				})
+					await page.goto(PAGE_URL, {
+						waitUntil: 'networkidle2',
+						timeout: 60000
+					})
 
-				await page.waitForFunction(
-					() =>
-						typeof window.grecaptcha !== 'undefined' &&
-						typeof window.grecaptcha.ready === 'function',
-					{ timeout: 15000 }
-				)
+					await page.waitForFunction(
+						() =>
+							typeof (window as any).grecaptcha !== 'undefined' &&
+							typeof (window as any).grecaptcha.ready === 'function',
+						{ timeout: 15000 }
+					)
 
-				const token = await page.evaluate(async (siteKey) => {
-					return new Promise((resolve, reject) => {
-						window.grecaptcha.ready(async () => {
-							try {
-								const t = await window.grecaptcha.execute(
-									siteKey,
-									{ action: 'submit' }
-								)
-								resolve(t)
-							} catch (err: any) {
-								reject(err.message)
-							}
+					const token = await page.evaluate(async (siteKey: string) => {
+						return new Promise((resolve, reject) => {
+							const grecaptcha = (window as any).grecaptcha
+							grecaptcha.ready(async () => {
+								try {
+									const t = await grecaptcha.execute(
+										siteKey,
+										{ action: 'submit' }
+									)
+									resolve(t)
+								} catch (err: any) {
+									reject(err.message)
+								}
+							})
+							setTimeout(() => reject('reCAPTCHA timeout'), 10000)
 						})
-						setTimeout(() => reject('reCAPTCHA timeout'), 10000)
+					}, CONFIG.reCaptchaSiteKey)
+
+					const cookies = await page.cookies()
+					const cookieHeader = cookies
+						.map((c: { name: string; value: string }) => `${c.name}=${c.value}`)
+						.join('; ')
+
+					await page.close()
+					page = null
+					await context.close()
+					context = null
+
+					const response = await fetch(API_URL, {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json',
+							Accept: 'application/json',
+							Referer: PAGE_URL,
+							Origin: 'https://www.eregitra.lt',
+							Cookie: cookieHeader,
+							'User-Agent': CONFIG.browserUserAgent
+						},
+						body: JSON.stringify({
+							registrationNo,
+							vin,
+							plateNo,
+							technicalInspectionChecked: true,
+							civilInsuranceChecked: true,
+							wantedChecked: false,
+							googleRecaptchaToken: token
+						})
 					})
-				}, '6LcQOk8cAAAAAMsa9rDuPic8nHpD_pFBGAUPvb7c')
 
-				const cookies = await page.cookies()
-				const cookieHeader = cookies
-					.map((c) => `${c.name}=${c.value}`)
-					.join('; ')
+					const responseText = await response.text()
+					if (!response.ok)
+						throw new Error(`Backend Error ${response.status}`)
 
-				await page.close()
-				page = null
-
-				const response = await fetch(API_URL, {
-					method: 'POST',
-					headers: {
-						'Content-Type': 'application/json',
-						Accept: 'application/json',
-						Referer: PAGE_URL,
-						Origin: 'https://www.eregitra.lt',
-						Cookie: cookieHeader,
-						'User-Agent': CONFIG.browserUserAgent
-					},
-					body: JSON.stringify({
-						registrationNo,
-						vin,
-						plateNo,
-						technicalInspectionChecked: true,
-						civilInsuranceChecked: true,
-						wantedChecked: false,
-						googleRecaptchaToken: token
-					})
-				})
-
-				const responseText = await response.text()
-				if (!response.ok)
-					throw new Error(`Backend Error ${response.status}`)
-
-				return JSON.parse(responseText)
-			} catch (error: any) {
-				if (DEBUG)
-					console.error('❌ Regitra Task Failed:', error.message)
-				return { error: 'Automation failed', details: error.message }
-			} finally {
-				if (page) await page.close().catch(() => {})
-				if (DEBUG) console.groupEnd()
-			}
+					return JSON.parse(responseText)
+				} catch (error: any) {
+					if (DEBUG)
+						console.error('❌ Regitra Task Failed:', error.message)
+					return { error: 'Automation failed', details: error.message }
+				} finally {
+					if (page) await page.close().catch(() => {})
+					if (context) await context.close().catch(() => {})
+					if (browser) {
+						await browser.close().catch(() => {
+							const proc = browser.process?.()
+							if (proc && !proc.killed) proc.kill('SIGKILL')
+						})
+					}
+					if (DEBUG) console.groupEnd()
+				}
+			})
 		},
 		{
 			body: t.Object({
@@ -240,7 +284,7 @@ const app = new Elysia()
 				if (!mainInfo?.policyNo) {
 					throw new Error(
 						insuranceData?.data?.error ||
-							`No insurance policy found for ${cleanPlate}`
+						`No insurance policy found for ${cleanPlate}`
 					)
 				}
 
