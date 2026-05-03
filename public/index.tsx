@@ -99,7 +99,7 @@ const PlateInput = ({ value, onChange, onSubmit, loading }: {
                     value={value}
                     onChange={(e) => onChange(formatPlate(e.target.value))}
                     onKeyDown={handleKey}
-                    placeholder="ABC 123"
+                    placeholder="ABC 123, EV 1234..."
                     autoFocus
                     maxLength={8}
                     className="flex-1 w-full min-w-0 bg-transparent border-0 outline-none font-mono-plate text-2xl md:text-4xl font-bold uppercase tracking-wider text-white placeholder:text-white/25 px-2"
@@ -118,8 +118,9 @@ const PlateInput = ({ value, onChange, onSubmit, loading }: {
                 </button>
             </div>
             <p className="text-xs text-white/40 mt-3 ml-1 font-body">
-                Enter a Lithuanian plate · format{' '}
-                <span className="font-mono-plate text-white/60">ABC 123</span>
+                Enter a Lithuanian plate · e.g.{' '}
+                <span className="font-mono-plate text-white/60">ABC 123</span>,{' '}
+                <span className="font-mono-plate text-white/60">EV 1234</span>
             </p>
         </div>
     )
@@ -404,8 +405,18 @@ const VehicleServiceUI = () => {
             notify('error', 'Enter a plate number')
             return
         }
-        if (!/^[A-Z]{3}\d{3}$/.test(cleaned)) {
-            notify('error', 'Invalid plate format', 'Use the Lithuanian format: 3 letters + 3 digits (e.g., ABC 123)')
+        // Lithuanian Plate Patterns:
+        // 1. ABC123 (Standard)
+        // 2. E[A-Z]1234 (Electric)
+        // 3. T12345 (Taxi)
+        // 4. P12345 (Temporary)
+        // 5. 123AB (Motorcycle)
+        // 6. AB123 (Trailer)
+        // 7. H12345 (Vintage)
+        // 8. 123456 (Diplomatic)
+        const plateRegex = /^([A-Z]{3}\d{3}|E[A-Z]\d{4}|T\d{5}|P\d{5}|\d{3}[A-Z]{2}|[A-Z]{2}\d{3}|H\d{4,5}|\d{6})$/
+        if (!plateRegex.test(cleaned)) {
+            notify('error', 'Invalid plate format', 'Supported: ABC 123, EV 1234, T 12345, P 12345, etc.')
             return
         }
 
