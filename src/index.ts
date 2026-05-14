@@ -45,7 +45,7 @@ const runRegitraWorker = async (payload: FetchVehicleBody) => {
 	).toString('base64')
 
 	const worker = Bun.spawn({
-		cmd: ['bun', 'src/regitra-worker.ts', encodedPayload],
+		cmd: [process.execPath, 'src/regitra-worker.ts', encodedPayload],
 		stdout: 'pipe',
 		stderr: 'pipe'
 	})

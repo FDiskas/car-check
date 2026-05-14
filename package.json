@@ -5,6 +5,7 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "bun run --watch src/index.ts",
     "start": "bun --smol src/index.ts",
+    "prepare": "puppeteer browsers install chrome",
     "build": "bun build --compile --target bun --outfile server src/index.ts"
   },
   "dependencies": {
