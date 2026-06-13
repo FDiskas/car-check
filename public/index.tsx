@@ -6,6 +6,8 @@ import {
     CheckCircle2, XCircle, Info, Zap, Database, Lock,
 } from 'lucide-react'
 
+import { PlateNumber } from '../src/plate-number'
+
 import './styles/global.css'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -646,15 +648,18 @@ const VehicleServiceUI = () => {
         setTimeout(() => setToast(null), 4000)
     }, [])
 
-    const runLookup = useCallback(async () => {
-        const cleaned = plateNo.replace(/[\s\-]/g, '').toUpperCase()
-        if (!cleaned) { notify('error', 'Enter a plate number'); return }
+    const runLookup = useCallback(async (rawPlate: string, updateHistory = true) => {
+        if (!rawPlate.trim()) { notify('error', 'Enter a plate number'); return }
 
-        // Lithuanian plate patterns: ABC123, EV1234, T12345, P12345, 123AB, AB123, H1234, 123456
-        const plateRegex = /^([A-Z]{3}\d{3}|E[A-Z]\d{4}|T\d{5}|P\d{5}|\d{3}[A-Z]{2}|[A-Z]{2}\d{3}|H\d{4,5}|\d{6})$/
-        if (!plateRegex.test(cleaned)) {
+        const plate = PlateNumber.tryParse(rawPlate)
+        if (!plate) {
             notify('error', 'Invalid plate format', 'Supported: ABC 123, EV 1234, T 12345, P 12345, etc.')
             return
+        }
+        const cleaned = plate.toString()
+
+        if (updateHistory && window.location.pathname !== `/${cleaned}`) {
+            window.history.pushState({ plate: cleaned }, '', `/${cleaned}`)
         }
 
         setLoading(true)
@@ -664,53 +669,25 @@ const VehicleServiceUI = () => {
         setSearchedPlate(cleaned)
 
         try {
-            // Insurance is non-blocking — a missing record should not stop the lookup
-            const insData = await fetch('/api/fetch-insurance', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ plateNo: cleaned }),
-            }).then((r) => r.json()).catch(() => null)
+            const response = await fetch(`/api/plate/${cleaned}`)
+            const lookup = await response.json()
+            if (!response.ok) {
+                throw new Error(lookup?.error ?? `Lookup failed (${response.status})`)
+            }
 
-            const insuranceFound = insData?.success !== false && !!insData?.insurer
-            const vehicleVIN: string = insData?.vin ?? ''
-            const vehiclePlateNo: string = insData?.plate ?? cleaned
-
-            const [vehData, vinDecode] = await Promise.all([
-                fetch('/api/fetch-vehicle', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ registrationNo: '', vin: vehicleVIN, plateNo: vehiclePlateNo }),
-                }).then((r) => r.json()),
-                vehicleVIN
-                    ? fetch('/api/decode-vin', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ vin: vehicleVIN }),
-                      }).then((r) => r.json()).catch(() => null)
-                    : Promise.resolve(null),
-            ])
-
-            setResult({
-                ...vehData,
-                insurance: {
-                    found: insuranceFound,
-                    insurerName: insData?.insurer ?? null,
-                    logo: insData?.insurerLogo ?? null,
-                },
-                vinDecode,
-            })
+            setResult(lookup)
 
             const fetchedImg = await fetchCarImage(
-                vehData.vehicleMake ?? '',
-                vehData.vehicleCommercialName ?? '',
-                vinDecode?.vehicle?.year ?? '',
+                lookup.vehicleMake ?? '',
+                lookup.vehicleCommercialName ?? '',
+                lookup.vinDecode?.vehicle?.year ?? '',
             )
             if (fetchedImg) {
                 setHeroImg(fetchedImg.src)
                 setWikiImg(fetchedImg)
             }
 
-            if (!insuranceFound) {
+            if (!lookup.insurance?.found) {
                 notify('warning', 'Insurance data not found', 'Showing available vehicle information')
             }
         } catch (err: any) {
@@ -720,7 +697,24 @@ const VehicleServiceUI = () => {
         } finally {
             setLoading(false)
         }
-    }, [plateNo, notify])
+    }, [notify])
+
+    // Deep links like /HUD898 trigger a lookup on load; back/forward stay in sync
+    useEffect(() => {
+        const lookupFromPath = () => {
+            const plate = PlateNumber.tryParse(window.location.pathname.slice(1))
+            if (!plate) {
+                setResult(null)
+                setError(null)
+                return
+            }
+            setPlateNo(plate.toString())
+            runLookup(plate.toString(), false)
+        }
+        lookupFromPath()
+        window.addEventListener('popstate', lookupFromPath)
+        return () => window.removeEventListener('popstate', lookupFromPath)
+    }, [runLookup])
 
     const hasResult = !!result
     const showWelcome = !loading && !hasResult && !error
@@ -733,7 +727,7 @@ const VehicleServiceUI = () => {
             <Hero
                 plate={plateNo}
                 onChange={setPlateNo}
-                onSubmit={runLookup}
+                onSubmit={() => runLookup(plateNo)}
                 loading={loading}
                 compact={hasResult || loading}
                 heroImg={heroImg}
