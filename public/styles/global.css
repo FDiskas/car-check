@@ -79,35 +79,45 @@ body {
 .font-mono-plate { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.06em; }
 
 @keyframes fade-in-up {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
 }
 @keyframes pulse-glow {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.5); }
-    50% { box-shadow: 0 0 0 8px rgba(0, 230, 118, 0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.45); }
+    50%       { box-shadow: 0 0 0 8px rgba(0, 230, 118, 0); }
 }
 @keyframes shimmer {
-    0% { background-position: -1000px 0; }
-    100% { background-position: 1000px 0; }
+    0%   { background-position: -1000px 0; }
+    100% { background-position:  1000px 0; }
 }
-.animate-fade-in-up { animation: fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.animate-pulse-glow { animation: pulse-glow 2s infinite; }
+@keyframes float-up {
+    0%   { opacity: 0; transform: translateY(24px) scale(0.97); }
+    100% { opacity: 1; transform: translateY(0)    scale(1); }
+}
+
+.animate-fade-in-up  { animation: fade-in-up 0.5s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-float-up    { animation: float-up  0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-pulse-glow  { animation: pulse-glow 2.4s infinite; }
+
 .skeleton {
-    background: linear-gradient(90deg, #15171c 0%, #1f2128 50%, #15171c 100%);
+    background: linear-gradient(90deg, #13151c 0%, #1c1e27 50%, #13151c 100%);
     background-size: 1000px 100%;
     animation: shimmer 2s infinite linear;
 }
 
 .lt-plate-strip {
-    background: linear-gradient(180deg, #003399 0%, #002277 100%);
+    background: linear-gradient(180deg, #003DA6 0%, #002880 100%);
     color: #FFD700;
+    min-width: 40px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-fade-in-up,
+    .animate-float-up,
+    .animate-pulse-glow,
+    .skeleton { animation: none; }
 }
 
 @layer base {
     [data-debug-wrapper="true"] { display: contents !important; }
-}
-
-.App {
-    min-height: 100vh;
-    background: #0B0C10;
 }
