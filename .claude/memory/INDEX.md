@@ -18,7 +18,6 @@ CarApi — Bun + Elysia API and React SPA for Lithuanian vehicle lookup by plate
 
 - [regitra-worker](gotchas/regitra-worker.md) — Subprocess worker pitfalls. tags: puppeteer, build
 - [frontend-car-image](gotchas/frontend-car-image.md) — Duplicate Wikipedia image logic in UI. tags: frontend
-- [prod-bun-puppeteer-crash](gotchas/prod-bun-puppeteer-crash.md) — Prod Bun 1.3.0 crashes on puppeteer → no technical data. tags: prod, bun
 
 ## decisions/ ([Topic Index](decisions/INDEX.md))
 

@@ -14,7 +14,7 @@ updated: 2026-10-24
 
 ### Context & Why
 
-Prod crashed because Nixpacks shipped Bun 1.3.0 (see [[prod-bun-puppeteer-crash]]).
+Under Nixpacks, prod got Bun 1.3.0, which core-dumps on `import puppeteer`. The worker exited with code 133 and lookups came back without Regitra technical data. Moving to Railpack with bun pinned to 1.4.4 fixed this (confirmed working 2026-10-24). Do not switch back to Nixpacks.
 
 ### Practical Impact
 
