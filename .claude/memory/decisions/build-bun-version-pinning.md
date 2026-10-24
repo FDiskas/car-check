@@ -19,3 +19,7 @@ Prod crashed because Nixpacks shipped Bun 1.3.0 (see [[prod-bun-puppeteer-crash]
 ### Practical Impact
 
 Chosen fix: package.json pins `bun@1.4.4` through both `packageManager` and `engines.bun`. When the bun version changes, update both fields, plus the devcontainer and local install. Dokploy Build Type also has to be switched to Railpack in the UI by the developer; pinning in package.json has no effect under Nixpacks. In short, the approach is: switch Dokploy Build Type to Railpack and pin bun with `packageManager` or `engines.bun` in package.json. Fallback: a Dockerfile.
+
+### Railpack version gotcha
+
+Dokploy defaults to **Railpack 0.15.4**. Its Puppeteer apt list (`gconf-service`, `libappindicator1`, `libgconf-2-4`, `libgdk-pixbuf2.0-0`) no longer exists in the Debian trixie runtime, so the build fails with `apt-get ... exit code 100`. The list was fixed between v0.35.0 and v0.40.1. In Dokploy's Railpack build type, set the Railpack version manually to ≥ 0.40.1; the field is `railpackVersion`.
