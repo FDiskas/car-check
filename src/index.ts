@@ -1,9 +1,11 @@
+import { join } from 'node:path'
 import { Elysia, t } from 'elysia'
 import { staticPlugin } from '@elysiajs/static'
 import { openapi, fromTypes } from '@elysiajs/openapi'
 import indexHtml from '../public/index.html'
+import { AccidentChecker } from './accident-checker'
 import { findCarImage } from './car-image-finder'
-import { fetchInsurance } from './insurance-client'
+import { fetchAccidentHistory, fetchInsurance } from './insurance-client'
 import { PlateCache } from './plate-cache'
 import { PlateLookup } from './plate-lookup'
 import { PlateNumber } from './plate-number'
@@ -15,9 +17,38 @@ const PLATE_CACHE_TTL_MS = Number(
 	Bun.env.PLATE_CACHE_TTL_MS ?? 24 * 60 * 60 * 1000
 )
 
+// The plate → VIN mapping rarely changes and saves cab.lt queries for uninsured cars
+const VIN_CACHE_TTL_MS = Number(
+	Bun.env.VIN_CACHE_TTL_MS ?? 365 * 24 * 60 * 60 * 1000
+)
+// CAB accident counts cover a sliding 5-year window, so a month is fresh enough
+const ACCIDENT_CACHE_TTL_MS = Number(
+	Bun.env.ACCIDENT_CACHE_TTL_MS ?? 30 * 24 * 60 * 60 * 1000
+)
+
+const accidentChecker = new AccidentChecker(
+	new PlateCache(join(PLATE_CACHE_DIR, 'accidents'), ACCIDENT_CACHE_TTL_MS),
+	join(PLATE_CACHE_DIR, 'accident-queue.json'),
+	fetchAccidentHistory
+)
+// Works through checks queued while CAB's daily limit was reached
+setInterval(
+	() => accidentChecker.processQueue().catch((e) => console.error(e)),
+	30 * 60 * 1000
+)
+
 const plateLookup = new PlateLookup(
-	new PlateCache(PLATE_CACHE_DIR, PLATE_CACHE_TTL_MS),
-	{ fetchInsurance, fetchVehicle, decodeVin, findCarImage }
+	{
+		results: new PlateCache(PLATE_CACHE_DIR, PLATE_CACHE_TTL_MS),
+		vins: new PlateCache(join(PLATE_CACHE_DIR, 'vin'), VIN_CACHE_TTL_MS)
+	},
+	{
+		fetchInsurance,
+		accidentStatus: (vin) => accidentChecker.status(vin),
+		fetchVehicle,
+		decodeVin,
+		findCarImage
+	}
 )
 
 const app = new Elysia()
@@ -47,6 +78,30 @@ const app = new Elysia()
 				return { error: `Invalid plate number: ${params.plateNo}` }
 			}
 			return plateLookup.run(plate)
+		},
+		{ params: t.Object({ plateNo: t.String() }) }
+	)
+	// --- ACCIDENT CHECK (on request; queued while CAB's 6/day limit is reached) ---
+	.post(
+		'/api/plate/:plateNo/accidents',
+		async ({ params, set }) => {
+			const plate = PlateNumber.tryParse(params.plateNo)
+			if (!plate) {
+				set.status = 400
+				return { error: `Invalid plate number: ${params.plateNo}` }
+			}
+			// Only VINs from earlier lookups, so the endpoint can't be used to burn the quota on arbitrary VINs
+			const vin = await plateLookup.knownVin(plate)
+			if (!vin) {
+				set.status = 404
+				return { error: 'Look up this plate first' }
+			}
+			try {
+				return await accidentChecker.check(vin)
+			} catch (error: any) {
+				set.status = 502
+				return { error: error.message }
+			}
 		},
 		{ params: t.Object({ plateNo: t.String() }) }
 	)

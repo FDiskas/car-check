@@ -1,5 +1,7 @@
 import { join } from 'node:path'
-import type { PlateNumber } from './plate-number'
+
+// Plate numbers and VINs, both validated alphanumeric — safe as file names
+export type CacheKey = { toString(): string }
 
 type CacheEntry = {
 	cachedAt: string
@@ -12,8 +14,8 @@ export class PlateCache {
 		private readonly timeToLiveMs: number
 	) {}
 
-	async get(plate: PlateNumber): Promise<unknown | null> {
-		const file = Bun.file(this.filePath(plate))
+	async get(key: CacheKey): Promise<unknown | null> {
+		const file = Bun.file(this.filePath(key))
 		if (!(await file.exists())) return null
 
 		try {
@@ -25,12 +27,12 @@ export class PlateCache {
 		}
 	}
 
-	async set(plate: PlateNumber, data: unknown): Promise<void> {
+	async set(key: CacheKey, data: unknown): Promise<void> {
 		const entry: CacheEntry = {
 			cachedAt: new Date().toISOString(),
 			data
 		}
-		await Bun.write(this.filePath(plate), JSON.stringify(entry, null, '\t'))
+		await Bun.write(this.filePath(key), JSON.stringify(entry, null, '\t'))
 	}
 
 	private isExpired(entry: CacheEntry): boolean {
@@ -39,8 +41,10 @@ export class PlateCache {
 		return ageMs >= this.timeToLiveMs
 	}
 
-	private filePath(plate: PlateNumber): string {
-		// PlateNumber is validated alphanumeric — safe as a file name.
-		return join(this.directory, `${plate}.json`)
+	private filePath(key: CacheKey): string {
+		const name = key.toString()
+		if (!/^[A-Z0-9]+$/.test(name))
+			throw new Error(`Unsafe cache key: ${name}`)
+		return join(this.directory, `${name}.json`)
 	}
 }

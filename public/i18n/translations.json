@@ -1,0 +1,400 @@
+{
+  "headerTagline": {
+    "en": "Vehicle Registry",
+    "lt": "Transporto registras"
+  },
+  "headerLive": {
+    "en": "Live registry data",
+    "lt": "Tiesioginiai registro duomenys"
+  },
+  "languageSwitcherLabel": {
+    "en": "Language",
+    "lt": "Kalba"
+  },
+  "plateInputLabel": {
+    "en": "Vehicle plate number",
+    "lt": "Automobilio valstybinis numeris"
+  },
+  "plateButtonLabel": {
+    "en": "Check vehicle",
+    "lt": "Tikrinti automobilį"
+  },
+  "plateButtonLoadingLabel": {
+    "en": "Looking up vehicle…",
+    "lt": "Ieškoma automobilio…"
+  },
+  "plateButton": {
+    "en": "Check",
+    "lt": "Tikrinti"
+  },
+  "plateButtonLoading": {
+    "en": "Looking up…",
+    "lt": "Ieškoma…"
+  },
+  "plateExamplePrefix": {
+    "en": "e.g.",
+    "lt": "pvz."
+  },
+  "heroBadge": {
+    "en": "Vehicle intelligence · Lithuania",
+    "lt": "Automobilių duomenys · Lietuva"
+  },
+  "heroTitleLead": {
+    "en": "Enter a plate.",
+    "lt": "Įveskite numerį."
+  },
+  "heroTitleAccent": {
+    "en": "Know everything.",
+    "lt": "Sužinokite viską."
+  },
+  "heroSubtitle": {
+    "en": "Instant insurance status and technical inspection data — pulled live from official Lithuanian registries.",
+    "lt": "Draudimo būklė ir techninės apžiūros duomenys akimirksniu — tiesiai iš oficialių Lietuvos registrų."
+  },
+  "trustInstant": {
+    "en": "Instant results",
+    "lt": "Greiti rezultatai"
+  },
+  "trustOfficial": {
+    "en": "Official sources",
+    "lt": "Oficialūs šaltiniai"
+  },
+  "trustNoData": {
+    "en": "No data stored",
+    "lt": "Duomenys nesaugomi"
+  },
+  "statRealtime": {
+    "en": "Real-time",
+    "lt": "Realiu laiku"
+  },
+  "statRegistryData": {
+    "en": "Registry data",
+    "lt": "Registro duomenys"
+  },
+  "statTechnicalSource": {
+    "en": "Technical source",
+    "lt": "Techninis šaltinis"
+  },
+  "statInsuranceSource": {
+    "en": "Insurance source",
+    "lt": "Draudimo šaltinis"
+  },
+  "statLtOnly": {
+    "en": "LT only",
+    "lt": "Tik LT"
+  },
+  "statCoverage": {
+    "en": "Coverage",
+    "lt": "Aprėptis"
+  },
+  "welcomeWhatWeCheck": {
+    "en": "What we check",
+    "lt": "Ką tikriname"
+  },
+  "insuranceStatus": {
+    "en": "Insurance Status",
+    "lt": "Draudimo būklė"
+  },
+  "featureInsuranceDesc": {
+    "en": "Live mandatory civil liability (MTPL) coverage check from the CAB database. Includes insurer name and active policy verification.",
+    "lt": "Privalomojo civilinės atsakomybės draudimo patikra CAB duomenų bazėje realiu laiku. Draudiko pavadinimas ir galiojančio poliso patvirtinimas."
+  },
+  "technicalInspection": {
+    "en": "Technical Inspection",
+    "lt": "Techninė apžiūra"
+  },
+  "featureInspectionDesc": {
+    "en": "Validity and expiry date of the vehicle's roadworthiness test, sourced directly from the Regitra state registry.",
+    "lt": "Techninės apžiūros galiojimas ir pabaigos data — tiesiai iš „Regitros“ valstybės registro."
+  },
+  "vehicleDetails": {
+    "en": "Vehicle Details",
+    "lt": "Automobilio duomenys"
+  },
+  "featureVehicleDesc": {
+    "en": "Make, model, year, engine, fuel type, transmission and more — decoded from the VIN and cross-referenced with registry data.",
+    "lt": "Markė, modelis, metai, variklis, kuro tipas, pavarų dėžė ir kt. — iššifruota iš VIN kodo ir sutikrinta su registro duomenimis."
+  },
+  "statusInsured": {
+    "en": "Insured",
+    "lt": "Apdraustas"
+  },
+  "statusInspection": {
+    "en": "Inspection",
+    "lt": "Apžiūra"
+  },
+  "vehicleCardTitle": {
+    "en": "Vehicle",
+    "lt": "Automobilis"
+  },
+  "vehicleImageSource": {
+    "en": "Image source: Wikipedia",
+    "lt": "Nuotraukos šaltinis: Vikipedija"
+  },
+  "vehicleMakeModel": {
+    "en": "Make / Model",
+    "lt": "Markė / modelis"
+  },
+  "fieldColor": {
+    "en": "Color",
+    "lt": "Spalva"
+  },
+  "fieldFuel": {
+    "en": "Fuel",
+    "lt": "Kuras"
+  },
+  "fieldEngine": {
+    "en": "Engine",
+    "lt": "Variklis"
+  },
+  "fieldPower": {
+    "en": "Power",
+    "lt": "Galia"
+  },
+  "fieldTransmission": {
+    "en": "Transmission",
+    "lt": "Pavarų dėžė"
+  },
+  "fieldDrive": {
+    "en": "Drive",
+    "lt": "Varantieji ratai"
+  },
+  "fieldTrim": {
+    "en": "Trim",
+    "lt": "Komplektacija"
+  },
+  "fieldType": {
+    "en": "Type",
+    "lt": "Tipas"
+  },
+  "fieldOrigin": {
+    "en": "Origin",
+    "lt": "Kilmė"
+  },
+  "vehicleDisclaimer": {
+    "en": "Some details may be inaccurate — verify with official registries",
+    "lt": "Kai kurie duomenys gali būti netikslūs — pasitikrinkite oficialiuose registruose"
+  },
+  "insurerContacts": {
+    "en": "Insurer contacts",
+    "lt": "Draudiko kontaktai"
+  },
+  "insuranceCardTitle": {
+    "en": "Insurance",
+    "lt": "Draudimas"
+  },
+  "insurerLogoAlt": {
+    "en": "Insurer logo",
+    "lt": "Draudiko logotipas"
+  },
+  "fieldInsurer": {
+    "en": "Insurer",
+    "lt": "Draudikas"
+  },
+  "fieldPolicyNo": {
+    "en": "Policy no.",
+    "lt": "Poliso nr."
+  },
+  "fieldContractNo": {
+    "en": "Contract no.",
+    "lt": "Sutarties nr."
+  },
+  "insuranceActive": {
+    "en": "Active coverage",
+    "lt": "Draudimas galioja"
+  },
+  "insuranceDeclareAccident": {
+    "en": "In an accident? Declare it online (CAB)",
+    "lt": "Patekote į eismo įvykį? Deklaruokite internetu (CAB)"
+  },
+  "insuranceNoActivePolicy": {
+    "en": "No active policy found",
+    "lt": "Galiojančio poliso nerasta"
+  },
+  "insurancePolicyUnknown": {
+    "en": "Current policy unknown",
+    "lt": "Dabartinis polisas nežinomas"
+  },
+  "fieldLastKnownInsurer": {
+    "en": "Last known insurer",
+    "lt": "Paskutinis žinomas draudikas"
+  },
+  "fieldInsuredOn": {
+    "en": "Insured on",
+    "lt": "Apdrausta"
+  },
+  "insuranceEarlierPolicyNote": {
+    "en": "An earlier CAB policy for this plate. The car may now be unregistered, or insured under a new plate.",
+    "lt": "Ankstesnis šio numerio CAB polisas. Automobilis dabar gali būti išregistruotas arba apdraustas su nauju numeriu."
+  },
+  "insuranceNoRecord": {
+    "en": "No record found",
+    "lt": "Įrašų nerasta"
+  },
+  "insuranceNoRecordDesc": {
+    "en": "Not in the CAB registry — may be exempt or unregistered",
+    "lt": "CAB registre nėra — gali būti atleistas nuo draudimo arba neregistruotas"
+  },
+  "inspectionValid": {
+    "en": "Valid",
+    "lt": "Galioja"
+  },
+  "inspectionExpired": {
+    "en": "Expired",
+    "lt": "Negalioja"
+  },
+  "fieldValidUntil": {
+    "en": "Valid until",
+    "lt": "Galioja iki"
+  },
+  "inspectionCalendarLink": {
+    "en": "Add reminder to Google Calendar",
+    "lt": "Pridėti priminimą į Google Calendar"
+  },
+  "calendarEventTitle": {
+    "en": "Technical inspection: {vehicle}",
+    "lt": "Techninė apžiūra: {vehicle}"
+  },
+  "calendarEventDetails": {
+    "en": "Plate: {plate}\nVIN: {vin}",
+    "lt": "Numeris: {plate}\nVIN: {vin}"
+  },
+  "accidentsCardTitle": {
+    "en": "Accident History",
+    "lt": "Eismo įvykių istorija"
+  },
+  "accidentsCheckOnCab": {
+    "en": "Check on cab.lt now",
+    "lt": "Tikrinti cab.lt dabar"
+  },
+  "accidentsVinCopied": {
+    "en": "VIN copied — paste it into the form on cab.lt",
+    "lt": "VIN nukopijuotas — įklijuokite jį į formą cab.lt svetainėje"
+  },
+  "accidentsCheckFailed": {
+    "en": "Check failed ({status})",
+    "lt": "Patikra nepavyko ({status})"
+  },
+  "accidentsScheduled": {
+    "en": "Check scheduled",
+    "lt": "Patikra suplanuota"
+  },
+  "accidentsScheduledDesc": {
+    "en": "CAB allows only a few checks per day and today's are used up. The result is usually ready within a day — open this page again later. Anyone checking this car will see it too.",
+    "lt": "CAB leidžia atlikti tik kelias patikras per dieną, o šiandienos jau išnaudotos. Rezultatas paprastai būna paruoštas per parą — atidarykite šį puslapį vėliau. Jį matys ir visi kiti, tikrinantys šį automobilį."
+  },
+  "accidentsIntro": {
+    "en": "Insured accidents over the last 5 years from the Lithuanian insurers' bureau (CAB). CAB allows only a few checks per day, so this runs on request.",
+    "lt": "Draudiminiai eismo įvykiai per pastaruosius 5 metus iš Transporto priemonių draudikų biuro (CAB). CAB leidžia tik kelias patikras per dieną, todėl tikrinama tik paprašius."
+  },
+  "accidentsChecking": {
+    "en": "Checking…",
+    "lt": "Tikrinama…"
+  },
+  "accidentsCheckButton": {
+    "en": "Check accident history",
+    "lt": "Tikrinti eismo įvykių istoriją"
+  },
+  "accidentsNoCabRecords": {
+    "en": "No CAB records for this VIN",
+    "lt": "CAB neturi įrašų apie šį VIN"
+  },
+  "accidentsNone": {
+    "en": "No insured accidents",
+    "lt": "Draudiminių eismo įvykių nėra"
+  },
+  "accidentsCount": {
+    "en": {
+      "one": "{count} insured accident",
+      "other": "{count} insured accidents"
+    },
+    "lt": {
+      "one": "{count} draudiminis eismo įvykis",
+      "other": "Draudiminių eismo įvykių: {count}"
+    }
+  },
+  "fieldPeriod": {
+    "en": "Period",
+    "lt": "Laikotarpis"
+  },
+  "periodLastYears": {
+    "en": "Last {years} years",
+    "lt": "Pastarieji {years} m."
+  },
+  "fieldFirstInsuredInLt": {
+    "en": "First insured in LT",
+    "lt": "Pirmą kartą apdraustas LT"
+  },
+  "fieldRecordsSince": {
+    "en": "Records since",
+    "lt": "Įrašai nuo"
+  },
+  "accidentsFirstInsuredNote": {
+    "en": "Only in Lithuanian records since this date — likely imported or first registered then. Earlier history abroad is not covered.",
+    "lt": "Lietuvos registruose tik nuo šios datos — tikriausiai tada įvežtas arba pirmą kartą įregistruotas. Ankstesnė istorija užsienyje neįtraukta."
+  },
+  "accidentsKnownNote": {
+    "en": "Accidents claimed on Lithuanian compulsory insurance (CAB). Uninsured, foreign or unreported damage is not included.",
+    "lt": "Eismo įvykiai, kurių žala atlyginta pagal Lietuvos privalomąjį draudimą (CAB). Nedrausti, užsienyje patirti ar nedeklaruoti apgadinimai neįtraukti."
+  },
+  "accidentsUnknownNote": {
+    "en": "Usually a recent import or a car never insured in Lithuania. Check its history abroad as well.",
+    "lt": "Dažniausiai neseniai įvežtas arba Lietuvoje niekada nedraustas automobilis. Patikrinkite ir jo istoriją užsienyje."
+  },
+  "rawVinData": {
+    "en": "Raw VIN Data",
+    "lt": "Neapdoroti VIN duomenys"
+  },
+  "toastEnterPlate": {
+    "en": "Enter a plate number",
+    "lt": "Įveskite valstybinį numerį"
+  },
+  "toastInvalidPlate": {
+    "en": "Invalid plate format",
+    "lt": "Neteisingas numerio formatas"
+  },
+  "toastInvalidPlateDesc": {
+    "en": "Supported: ABC 123, EV 1234, T 12345, P 12345, etc.",
+    "lt": "Palaikoma: ABC 123, EV 1234, T 12345, P 12345 ir kt."
+  },
+  "toastInsuranceNotFound": {
+    "en": "Insurance data not found",
+    "lt": "Draudimo duomenų nerasta"
+  },
+  "toastNoActivePolicy": {
+    "en": "No active policy — vehicle data found via an earlier policy",
+    "lt": "Galiojančio poliso nėra — automobilio duomenys rasti pagal ankstesnį polisą"
+  },
+  "toastShowingAvailable": {
+    "en": "Showing available vehicle information",
+    "lt": "Rodoma turima informacija apie automobilį"
+  },
+  "lookupFailed": {
+    "en": "Lookup failed",
+    "lt": "Paieška nepavyko"
+  },
+  "lookupFailedStatus": {
+    "en": "Lookup failed ({status})",
+    "lt": "Paieška nepavyko ({status})"
+  },
+  "unexpectedError": {
+    "en": "An unexpected error occurred",
+    "lt": "Įvyko netikėta klaida"
+  },
+  "dismiss": {
+    "en": "Dismiss",
+    "lt": "Uždaryti"
+  },
+  "footerDataFrom": {
+    "en": "Data from",
+    "lt": "Duomenys iš"
+  },
+  "footerAnd": {
+    "en": "&",
+    "lt": "ir"
+  },
+  "footerDisclaimer": {
+    "en": "official registries · For informational purposes only",
+    "lt": "oficialių registrų · Tik informaciniais tikslais"
+  }
+}

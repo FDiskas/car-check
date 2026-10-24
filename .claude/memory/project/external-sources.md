@@ -21,3 +21,18 @@ These are public Lithuanian web services with no official API; the integrations 
 ### Practical Impact
 
 If lookups break, first suspect upstream HTML/JS changes: cab.lt `dropParam` block, eregitra reCAPTCHA site key / endpoint, or the browser UA (Chrome 131 Windows, in src/config.ts).
+
+### VIN without a current policy
+
+- cab.lt `handle_get_insurance` accepts a **past** `accidenttime` (UI datepicker has only `maxDate: today`). It returns the policy valid at that moment, including `vehicleVIN`. Verified 2026-10-24: KNS754 at 2023-10 → older ERGO policy + VIN. Each such query counts toward the 6/plate/day limit ([[cab-lt-rate-limit]]).
+- cab.lt `handle_get_vin` (POST `nonce`, `vin`) → `{"status":"1","rsp":{"vin","accidentCount","knownFrom","dataForYears":"5"}}`. Only a **count** of insured LT accidents in a fixed **5-year** window, with no dates, damage or amounts. Empty `knownFrom` means the VIN is unknown. Error `rsp.code` `-5` means a bad VIN, `-6` means the IP used up its 6 checks for the day (any VIN). No plate→VIN.
+- eregitra registration-data and ITAIS (itais.vta.lt TA check) both need **two identifiers**: plate + VIN, or plate + registration certificate no. ITAIS also has an image captcha. No public plate-only TA source exists.
+- A VIN from an old policy may belong to another car if the plate was reassigned; Regitra rejects a mismatched plate+VIN pair, which acts as the check.
+
+### Other usable cab.lt data
+
+- The `handle_get_insurance` response also carries `main.vehicleBrand/vehicleModel/vehicleType`, `main.contractNo`, `main.greenCardNo` (when `accidentunion` is `NONEEE`), `main.result` (`DR` = insured, `NR` = none), and `data.subject[]`. `subject[0]` (`type: "D"`) is the insurer's contact record: address1/2, phone, email, www. `type: "B"` is CAB itself.
+- When `knownFrom` from `handle_get_vin` is later than the start of the 5-year window, it is the date CAB first saw the VIN. That is when the car was first insured in LT, which approximates the import date or first registration.
+- Answers about past dates never change, so past-date policy probes can be cached permanently.
+- The other AJAX actions (`get_subjects`, `get_info_center`, `get_representative`, `get_insurance_company`) only return directories of insurers, representatives and foreign information centres. They hold no per-vehicle data.
+- cab.lt cannot be called from the browser. `admin-ajax.php` sends no `Access-Control-Allow-Origin`, and an OPTIONS preflight returns 403, so JS on our domain cannot read its responses. `X-Frame-Options: SAMEORIGIN` + `frame-ancestors 'self'` also block iframes. The only client-side route is to send the user to cab.lt's own page (`/planuojantiems-isigyti-automobili/`, the VIN form).

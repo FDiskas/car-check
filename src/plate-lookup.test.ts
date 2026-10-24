@@ -2,13 +2,19 @@ import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { PolicyNotFoundError } from './insurance-client'
 import { PlateCache } from './plate-cache'
-import { PlateLookup, type LookupSources } from './plate-lookup'
+import {
+	PlateLookup,
+	type LookupCaches,
+	type LookupSources
+} from './plate-lookup'
 import { PlateNumber } from './plate-number'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const plate = PlateNumber.tryParse('HUD898')!
+const VIN = 'WAUZZZ8K9BA123456'
 
 const stubSources = (
 	overrides: Partial<LookupSources> = {}
@@ -23,11 +29,12 @@ const stubSources = (
 			return {
 				success: true,
 				plate: 'HUD898',
-				vin: 'WAUZZZ123',
+				vin: VIN,
 				insurer: 'ERGO',
 				insurerLogo: 'https://cab.lt/ergo.png'
 			}
 		},
+		accidentStatus: async () => ({ status: 'none' }),
 		fetchVehicle: async () => {
 			calls.push('vehicle')
 			return { vehicleMake: 'AUDI', vehicleCommercialName: 'A4' }
@@ -49,11 +56,14 @@ const stubSources = (
 
 describe('PlateLookup.run', () => {
 	let directory: string
-	let cache: PlateCache
+	let caches: LookupCaches
 
 	beforeEach(async () => {
 		directory = await mkdtemp(join(tmpdir(), 'plate-lookup-'))
-		cache = new PlateCache(directory, DAY_MS)
+		caches = {
+			results: new PlateCache(directory, DAY_MS),
+			vins: new PlateCache(join(directory, 'vin'), 365 * DAY_MS)
+		}
 	})
 
 	afterEach(async () => {
@@ -62,11 +72,11 @@ describe('PlateLookup.run', () => {
 
 	it('when cache is empty, fetches all sources and combines the result', async () => {
 		const sources = stubSources()
-		const result = await new PlateLookup(cache, sources).run(plate)
+		const result = await new PlateLookup(caches, sources).run(plate)
 
 		expect(result).toMatchObject({
 			vehicleMake: 'AUDI',
-			vin: 'WAUZZZ123',
+			vin: VIN,
 			insurance: {
 				found: true,
 				insurerName: 'ERGO',
@@ -91,7 +101,7 @@ describe('PlateLookup.run', () => {
 			}
 		})
 
-		await new PlateLookup(cache, sources).run(plate)
+		await new PlateLookup(caches, sources).run(plate)
 
 		expect(received).toEqual(['AUDI', 'A4', '2018'])
 	})
@@ -101,7 +111,7 @@ describe('PlateLookup.run', () => {
 			fetchVehicle: async () => ({ vehicleCommercialName: 'A4' })
 		})
 
-		const result = await new PlateLookup(cache, sources).run(plate)
+		const result = await new PlateLookup(caches, sources).run(plate)
 
 		expect(result).toMatchObject({ carImage: null })
 		expect(sources.calls).not.toContain('image')
@@ -114,24 +124,29 @@ describe('PlateLookup.run', () => {
 			}
 		})
 
-		const result = await new PlateLookup(cache, sources).run(plate)
+		const result = await new PlateLookup(caches, sources).run(plate)
 
 		expect(result).toMatchObject({ vehicleMake: 'AUDI', carImage: null })
 	})
 
 	it('when a fresh result is cached, returns it without calling any source', async () => {
 		const sources = stubSources()
-		await cache.set(plate, { vehicleMake: 'CACHED' })
+		await caches.results.set(plate, { vehicleMake: 'CACHED' })
 
-		const result: unknown = await new PlateLookup(cache, sources).run(plate)
+		const result: unknown = await new PlateLookup(caches, sources).run(
+			plate
+		)
 
-		expect(result).toEqual({ vehicleMake: 'CACHED' })
+		expect(result).toEqual({
+			vehicleMake: 'CACHED',
+			accidents: { status: 'none' }
+		})
 		expect(sources.calls).toEqual([])
 	})
 
 	it('when cache is empty, stores the fresh result for the next request', async () => {
 		const sources = stubSources()
-		const lookup = new PlateLookup(cache, sources)
+		const lookup = new PlateLookup(caches, sources)
 
 		const first = await lookup.run(plate)
 		const second = await lookup.run(plate)
@@ -149,7 +164,7 @@ describe('PlateLookup.run', () => {
 			}
 		})
 
-		const result = await new PlateLookup(cache, sources).run(plate)
+		const result = await new PlateLookup(caches, sources).run(plate)
 
 		expect(result).toMatchObject({
 			insurance: {
@@ -169,7 +184,7 @@ describe('PlateLookup.run', () => {
 			}
 		})
 
-		const result = await new PlateLookup(cache, sources).run(plate)
+		const result = await new PlateLookup(caches, sources).run(plate)
 
 		expect(result).toMatchObject({
 			error: 'Vehicle registration lookup skipped: VIN unknown',
@@ -186,9 +201,9 @@ describe('PlateLookup.run', () => {
 			fetchInsurance: async () => ({ success: false, plate: 'HUD898' })
 		})
 
-		await new PlateLookup(cache, sources).run(plate)
+		await new PlateLookup(caches, sources).run(plate)
 
-		expect(await cache.get(plate)).toBeNull()
+		expect(await caches.results.get(plate)).toBeNull()
 	})
 
 	it('when the vehicle source reports an error, does not cache the result', async () => {
@@ -196,8 +211,273 @@ describe('PlateLookup.run', () => {
 			fetchVehicle: async () => ({ error: 'Automation worker failed' })
 		})
 
-		await new PlateLookup(cache, sources).run(plate)
+		await new PlateLookup(caches, sources).run(plate)
 
-		expect(await cache.get(plate)).toBeNull()
+		expect(await caches.results.get(plate)).toBeNull()
+	})
+
+	it('includes the insurer contacts and policy numbers', async () => {
+		const contact = {
+			phone: '+370 5 249 1911',
+			email: 'info@ergo.lt',
+			website: 'https://www.ergo.lt',
+			address: 'Vilnius'
+		}
+		const sources = stubSources({
+			fetchInsurance: async () => ({
+				success: true,
+				vin: VIN,
+				insurer: 'ERGO',
+				policy: 'AKA 1',
+				contractNo: '300 1',
+				insurerContact: contact
+			})
+		})
+
+		const result = await new PlateLookup(caches, sources).run(plate)
+
+		expect(result.insurance).toMatchObject({
+			policyNo: 'AKA 1',
+			contractNo: '300 1',
+			contact
+		})
+	})
+
+	it('when the registry fails, takes make and model from the CAB policy', async () => {
+		let imageQuery: unknown[] = []
+		const sources = stubSources({
+			fetchInsurance: async () => ({
+				success: true,
+				vin: VIN,
+				insurer: 'ERGO',
+				vehicleBrand: 'MERCEDES BENZ',
+				vehicleModel: 'GLA 200'
+			}),
+			fetchVehicle: async () => ({ error: 'Automation worker failed' }),
+			findCarImage: async (make, model) => {
+				imageQuery = [make, model]
+				return null
+			}
+		})
+
+		const result = await new PlateLookup(caches, sources).run(plate)
+
+		expect(result).toMatchObject({
+			vehicleMake: 'MERCEDES BENZ',
+			vehicleCommercialName: 'GLA 200'
+		})
+		expect(imageQuery).toEqual(['MERCEDES BENZ', 'GLA 200'])
+	})
+
+	describe('accident history', () => {
+		const history = {
+			known: true,
+			count: 2,
+			knownFrom: '2021-10-25',
+			years: 5,
+			firstInsuredInLt: null
+		}
+
+		it('attaches the accident status for the VIN', async () => {
+			let askedVin = ''
+			const sources = stubSources({
+				accidentStatus: async (vin) => {
+					askedVin = vin
+					return { status: 'done', accidents: history }
+				}
+			})
+
+			const result = await new PlateLookup(caches, sources).run(plate)
+
+			expect(askedVin).toBe(VIN)
+			expect(result.accidents).toEqual({
+				status: 'done',
+				accidents: history
+			})
+		})
+
+		it('shows an accident result checked after the lookup was cached', async () => {
+			let checked = false
+			const sources = stubSources({
+				accidentStatus: async () =>
+					checked
+						? { status: 'done', accidents: history }
+						: { status: 'none' }
+			})
+			const lookup = new PlateLookup(caches, sources)
+
+			await lookup.run(plate)
+			checked = true
+			const second = await lookup.run(plate)
+
+			expect(second.accidents).toEqual({
+				status: 'done',
+				accidents: history
+			})
+			expect(sources.calls.filter((c) => c === 'insurance')).toHaveLength(
+				1
+			)
+		})
+
+		it('when the accident status cannot be read, reports it as not checked', async () => {
+			const sources = stubSources({
+				accidentStatus: async () => {
+					throw new Error('disk error')
+				}
+			})
+
+			const result = await new PlateLookup(caches, sources).run(plate)
+
+			expect(result).toMatchObject({
+				vehicleMake: 'AUDI',
+				accidents: { status: 'none' }
+			})
+		})
+
+		it('remembers the VIN of a looked-up plate for later accident checks', async () => {
+			const lookup = new PlateLookup(caches, stubSources())
+
+			expect(await lookup.knownVin(plate)).toBeNull()
+			await lookup.run(plate)
+			expect(await lookup.knownVin(plate)).toBe(VIN)
+		})
+	})
+
+	describe('without a current policy', () => {
+		const pastPolicy = {
+			success: true,
+			plate: 'HUD898',
+			vin: VIN,
+			insurer: 'BTA',
+			insurerLogo: 'https://cab.lt/bta.svg'
+		}
+
+		it('takes the VIN from a policy valid at an earlier date', async () => {
+			const queriedDays: number[] = []
+			let registryVin = ''
+			const sources = stubSources({
+				fetchInsurance: async (_, at) => {
+					if (!at)
+						throw new PolicyNotFoundError(
+							'No insurance policy found'
+						)
+					const days = Math.round(
+						(Date.now() - at.getTime()) / DAY_MS
+					)
+					queriedDays.push(days)
+					if (days < 365)
+						throw new PolicyNotFoundError(
+							'No insurance policy found'
+						)
+					return pastPolicy
+				},
+				fetchVehicle: async (request) => {
+					registryVin = request.vin
+					return { vehicleMake: 'AUDI' }
+				}
+			})
+
+			const result = await new PlateLookup(caches, sources).run(plate)
+
+			expect(queriedDays).toEqual([90, 365])
+			expect(registryVin).toBe(VIN)
+			expect(result).toMatchObject({
+				vin: VIN,
+				insurance: {
+					found: false,
+					lastKnown: {
+						insurerName: 'BTA',
+						logo: 'https://cab.lt/bta.svg'
+					}
+				}
+			})
+		})
+
+		it('when CAB rejects the query, does not probe earlier dates', async () => {
+			let queries = 0
+			const sources = stubSources({
+				fetchInsurance: async () => {
+					queries += 1
+					throw new Error(
+						'the same host is quering for the same car more than 6 times a day'
+					)
+				}
+			})
+
+			await new PlateLookup(caches, sources).run(plate)
+
+			expect(queries).toBe(1)
+		})
+
+		it('reuses a remembered VIN without probing earlier dates', async () => {
+			let queries = 0
+			const sources = stubSources({
+				fetchInsurance: async () => {
+					queries += 1
+					throw new PolicyNotFoundError('No insurance policy found')
+				}
+			})
+			await caches.vins.set(plate, {
+				vin: VIN,
+				insurerName: 'BTA',
+				logo: null,
+				asOf: '2025-01-01T00:00:00.000Z'
+			})
+
+			const result = await new PlateLookup(caches, sources).run(plate)
+
+			expect(queries).toBe(1)
+			expect(result).toMatchObject({
+				vehicleMake: 'AUDI',
+				insurance: {
+					checked: true,
+					lastKnown: {
+						insurerName: 'BTA',
+						asOf: '2025-01-01T00:00:00.000Z'
+					}
+				}
+			})
+		})
+
+		it('when no earlier policy exists either, skips probing for a day', async () => {
+			let queries = 0
+			const sources = stubSources({
+				fetchInsurance: async () => {
+					queries += 1
+					throw new PolicyNotFoundError('No insurance policy found')
+				}
+			})
+			const lookup = new PlateLookup(caches, sources)
+
+			await lookup.run(plate)
+			await lookup.run(plate)
+
+			// 1 current + 3 probes, then only the current query on the retry
+			expect(queries).toBe(5)
+		})
+
+		it('when CAB rejects the query, uses the remembered VIN but does not cache the result', async () => {
+			const sources = stubSources({
+				fetchInsurance: async () => {
+					throw new Error(
+						'the same host is quering for the same car more than 6 times a day'
+					)
+				}
+			})
+			await caches.vins.set(plate, {
+				vin: VIN,
+				insurerName: 'BTA',
+				logo: null,
+				asOf: '2025-01-01T00:00:00.000Z'
+			})
+
+			const result = await new PlateLookup(caches, sources).run(plate)
+
+			expect(result).toMatchObject({
+				vehicleMake: 'AUDI',
+				insurance: { checked: false, lastKnown: { insurerName: 'BTA' } }
+			})
+			expect(await caches.results.get(plate)).toBeNull()
+		})
 	})
 })

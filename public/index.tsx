@@ -1,12 +1,15 @@
-﻿import { useState, useCallback, useEffect, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
     Radar, Search, Loader2, ChevronDown, ChevronRight,
     Car, Shield, Wrench, Calendar, AlertCircle, Terminal,
-    CheckCircle2, XCircle, Info, Zap, Database, Lock,
+    CheckCircle2, XCircle, Info, Zap, Database, Lock, History,
+    Phone, Mail, Globe, MapPin, FileText,
 } from 'lucide-react'
 
 import { PlateNumber } from '../src/plate-number'
+import { translate, withParams, type LanguageCode } from './i18n/translate'
+import { LANGUAGES, applyLanguage, getLanguage, getLocale } from './i18n/language'
 
 import './styles/global.css'
 
@@ -50,7 +53,7 @@ async function fetchCarImage(mark: string, model: string, year: string): Promise
 const formatDate = (iso: string | null | undefined) => {
     if (!iso) return '—'
     try {
-        return new Date(iso).toLocaleDateString('en-GB', {
+        return new Date(iso).toLocaleDateString(getLocale(), {
             day: '2-digit', month: 'short', year: 'numeric',
         })
     } catch { return iso }
@@ -111,7 +114,65 @@ const Toast = ({ msg }: { msg: { type: string; title: string; desc?: string } | 
 
 // ── Header ────────────────────────────────────────────────────────────────────
 
-const Header = () => (
+// Inline SVG flags: emoji flags don't render on Windows
+const FlagLt = () => (
+    <svg viewBox="0 0 5 3" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
+        <rect width="5" height="1" fill="#FDB913" />
+        <rect y="1" width="5" height="1" fill="#006A44" />
+        <rect y="2" width="5" height="1" fill="#C1272D" />
+    </svg>
+)
+
+const FlagGb = () => (
+    <svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
+        <clipPath id="flag-gb-diagonals">
+            <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
+        </clipPath>
+        <rect width="60" height="30" fill="#012169" />
+        <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+        <path d="M0,0 L60,30 M60,0 L0,30" clipPath="url(#flag-gb-diagonals)" stroke="#C8102E" strokeWidth="4" />
+        <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
+        <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
+    </svg>
+)
+
+const FLAGS: Record<LanguageCode, () => React.JSX.Element> = { en: FlagGb, lt: FlagLt }
+
+const LanguageSwitcher = ({ language, onChange }: {
+    language: LanguageCode; onChange: (language: LanguageCode) => void
+}) => (
+    <div
+        role="group"
+        aria-label={translate.languageSwitcherLabel}
+        className="flex items-center gap-0.5 p-0.5 rounded-lg border border-white/8 bg-white/3"
+    >
+        {LANGUAGES.map(({ code, name }) => {
+            const Flag = FLAGS[code]
+            const active = code === language
+            return (
+                <button
+                    key={code}
+                    onClick={() => onChange(code)}
+                    aria-pressed={active}
+                    lang={code}
+                    title={name}
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-[10.5px] font-display font-bold uppercase tracking-wider transition-colors duration-150 cursor-pointer ${
+                        active ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/65'
+                    }`}
+                >
+                    <span className={`w-4 h-3 rounded-[2px] overflow-hidden shrink-0 ${active ? '' : 'opacity-50'}`} aria-hidden="true">
+                        <Flag />
+                    </span>
+                    {code}
+                </button>
+            )
+        })}
+    </div>
+)
+
+const Header = ({ language, onLanguageChange }: {
+    language: LanguageCode; onLanguageChange: (language: LanguageCode) => void
+}) => (
     <header className="sticky top-0 z-40 bg-[#0B0C10]/80 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 md:px-12 h-14 flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -122,12 +183,15 @@ const Header = () => (
                     <p className="font-display font-black text-white text-[15px] tracking-tight">
                         CAR<span className="text-[#F4D03F]">API</span>
                     </p>
-                    <p className="text-[9px] uppercase tracking-[0.2em] text-white/30 mt-px">Vehicle Registry</p>
+                    <p className="text-[9px] uppercase tracking-[0.2em] text-white/30 mt-px">{translate.headerTagline}</p>
                 </div>
             </div>
-            <div className="hidden md:flex items-center gap-2 text-[11px] text-white/35 font-body">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#00E676] shadow-[0_0_8px_#00E676]" aria-hidden="true" />
-                Live registry data
+            <div className="flex items-center gap-5">
+                <div className="hidden md:flex items-center gap-2 text-[11px] text-white/35 font-body">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#00E676] shadow-[0_0_8px_#00E676]" aria-hidden="true" />
+                    {translate.headerLive}
+                </div>
+                <LanguageSwitcher language={language} onChange={onLanguageChange} />
             </div>
         </div>
     </header>
@@ -163,26 +227,26 @@ const PlateInput = ({ value, onChange, onSubmit, loading }: {
                     placeholder="ABC 123"
                     autoFocus
                     maxLength={8}
-                    aria-label="Vehicle plate number"
+                    aria-label={translate.plateInputLabel}
                     className="flex-1 min-w-0 bg-transparent border-0 outline-none font-mono-plate text-3xl sm:text-[2.5rem] font-bold uppercase tracking-widest text-white placeholder:text-white/18 px-4 sm:px-6 py-4 sm:py-5"
                 />
 
                 <button
                     onClick={onSubmit}
                     disabled={loading}
-                    aria-label={loading ? 'Looking up vehicle…' : 'Check vehicle'}
+                    aria-label={loading ? translate.plateButtonLoadingLabel : translate.plateButtonLabel}
                     className="bg-[#F4D03F] hover:bg-[#F1C40F] active:bg-[#DDB600] disabled:opacity-50 disabled:cursor-not-allowed text-black font-display font-black px-5 sm:px-8 shrink-0 transition-colors duration-150 flex items-center justify-center gap-2 text-sm cursor-pointer"
                 >
                     {loading
                         ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
                         : <Search className="w-4.5 h-4.5" aria-hidden="true" />
                     }
-                    <span className="hidden sm:inline">{loading ? 'Looking up…' : 'Check'}</span>
+                    <span className="hidden sm:inline">{loading ? translate.plateButtonLoading : translate.plateButton}</span>
                 </button>
             </div>
 
             <p className="text-[11px] text-white/30 mt-3 text-center font-body">
-                e.g.{' '}
+                {translate.plateExamplePrefix}{' '}
                 <span className="font-mono-plate text-white/50">ABC 123</span>
                 {', '}
                 <span className="font-mono-plate text-white/50">EV 1234</span>
@@ -245,32 +309,32 @@ const Hero = ({ plate, onChange, onSubmit, loading, compact, heroImg }: {
                         <div className="animate-fade-in-up mb-7" style={{ animationDelay: '0ms' }}>
                             <p className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-white/9 bg-white/4 text-[10px] uppercase tracking-[0.22em] text-white/50 font-body">
                                 <span className="w-1.5 h-1.5 rounded-full bg-[#F4D03F]" />
-                                Vehicle intelligence · Lithuania
+                                {translate.heroBadge}
                             </p>
                         </div>
 
                         {/* Headline */}
                         <div className="animate-fade-in-up max-w-4xl mx-auto mb-6" style={{ animationDelay: '60ms' }}>
                             <h1 className="font-display font-black text-white tracking-tight text-4xl sm:text-5xl lg:text-[64px] leading-[1.03]">
-                                Enter a plate.{' '}
+                                {translate.heroTitleLead}{' '}
                                 <span
                                     className="text-[#F4D03F]"
                                     style={{ textShadow: '0 0 56px rgba(244,208,63,0.25)' }}
                                 >
-                                    Know everything.
+                                    {translate.heroTitleAccent}
                                 </span>
                             </h1>
                             <p className="text-white/45 mt-4 text-base md:text-lg max-w-md mx-auto font-body leading-relaxed">
-                                Instant insurance status and technical inspection data — pulled live from official Lithuanian registries.
+                                {translate.heroSubtitle}
                             </p>
                         </div>
 
                         {/* Trust bar */}
                         <div className="animate-fade-in-up mb-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2" style={{ animationDelay: '120ms' }}>
                             {[
-                                { icon: Zap, label: 'Instant results' },
-                                { icon: Database, label: 'Official sources' },
-                                { icon: Lock, label: 'No data stored' },
+                                { icon: Zap, label: translate.trustInstant },
+                                { icon: Database, label: translate.trustOfficial },
+                                { icon: Lock, label: translate.trustNoData },
                             ].map(({ icon: Icon, label }) => (
                                 <div key={label} className="flex items-center gap-1.5 text-[11px] text-white/35 font-body">
                                     <Icon className="w-3 h-3 text-[#F4D03F]/60" aria-hidden="true" />
@@ -319,10 +383,10 @@ const WelcomeSection = () => (
         {/* Stats row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-12">
             {[
-                { value: 'Real-time', label: 'Registry data' },
-                { value: 'Regitra', label: 'Technical source' },
-                { value: 'CAB', label: 'Insurance source' },
-                { value: 'LT only', label: 'Coverage' },
+                { value: translate.statRealtime, label: translate.statRegistryData },
+                { value: 'Regitra', label: translate.statTechnicalSource },
+                { value: 'CAB', label: translate.statInsuranceSource },
+                { value: translate.statLtOnly, label: translate.statCoverage },
             ].map(({ value, label }) => (
                 <div
                     key={label}
@@ -336,24 +400,24 @@ const WelcomeSection = () => (
 
         {/* Feature cards */}
         <div className="mb-4">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-white/25 font-body mb-6">What we check</p>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-white/25 font-body mb-6">{translate.welcomeWhatWeCheck}</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <FeatureCard
                     icon={Shield}
-                    title="Insurance Status"
-                    desc="Live mandatory civil liability (MTPL) coverage check from the CAB database. Includes insurer name and active policy verification."
+                    title={translate.insuranceStatus}
+                    desc={translate.featureInsuranceDesc}
                     accent="#00E676"
                 />
                 <FeatureCard
                     icon={Wrench}
-                    title="Technical Inspection"
-                    desc="Validity and expiry date of the vehicle's roadworthiness test, sourced directly from the Regitra state registry."
+                    title={translate.technicalInspection}
+                    desc={translate.featureInspectionDesc}
                     accent="#F4D03F"
                 />
                 <FeatureCard
                     icon={Car}
-                    title="Vehicle Details"
-                    desc="Make, model, year, engine, fuel type, transmission and more — decoded from the VIN and cross-referenced with registry data."
+                    title={translate.vehicleDetails}
+                    desc={translate.featureVehicleDesc}
                     accent="#60A5FA"
                 />
             </div>
@@ -414,8 +478,8 @@ const QuickSummary = ({ result, plate }: { result: any; plate: string }) => (
         )}
         <div className="flex-1" />
         <div className="flex items-center gap-2 flex-wrap">
-            <StatusPill label="Insured" valid={result.insurance.found} />
-            <StatusPill label="Inspection" valid={result.technicalInspectionValid} />
+            <StatusPill label={translate.statusInsured} valid={result.insurance.found} />
+            <StatusPill label={translate.statusInspection} valid={result.technicalInspectionValid} />
         </div>
     </div>
 )
@@ -423,7 +487,7 @@ const QuickSummary = ({ result, plate }: { result: any; plate: string }) => (
 // ── Vehicle Card ──────────────────────────────────────────────────────────────
 
 const VehicleCard = ({ result, carImg }: { result: any; carImg: WikiCarImage | null }) => (
-    <DataCard icon={Car} title="Vehicle" className="col-span-full">
+    <DataCard icon={Car} title={translate.vehicleCardTitle} className="col-span-full">
         {carImg && (
             <div className="mb-6 -mx-6 -mt-1">
                 <img
@@ -438,7 +502,7 @@ const VehicleCard = ({ result, carImg }: { result: any; carImg: WikiCarImage | n
                         rel="noreferrer"
                         className="text-[10px] text-white/25 hover:text-white/50 font-body transition-colors duration-150"
                     >
-                        Image source: Wikipedia
+                        {translate.vehicleImageSource}
                     </a>
                 </div>
             </div>
@@ -447,7 +511,7 @@ const VehicleCard = ({ result, carImg }: { result: any; carImg: WikiCarImage | n
             {/* Make / Model */}
             <div className="lg:border-r lg:border-white/5 lg:pr-10 flex flex-col gap-4">
                 <div>
-                    <p className="text-[10px] uppercase tracking-[0.18em] text-white/28 mb-2 font-body">Make / Model</p>
+                    <p className="text-[10px] uppercase tracking-[0.18em] text-white/28 mb-2 font-body">{translate.vehicleMakeModel}</p>
                     <p className="font-display font-black text-3xl sm:text-4xl text-white tracking-tight leading-none">
                         {result.vehicleMake || '—'}
                     </p>
@@ -470,46 +534,119 @@ const VehicleCard = ({ result, carImg }: { result: any; carImg: WikiCarImage | n
             {/* Specs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 content-start">
                 <div>
-                    <Field label="Color" value={result.colorEn} />
-                    <Field label="Fuel" value={result.interfaceNameLt} />
-                    <Field label="Engine" value={result.vinDecode?.engine ?? (result.engineCapacity ? `${result.engineCapacity} cc` : null)} />
-                    <Field label="Power" value={result.maxNetPower ? `${result.maxNetPower} kW` : null} />
+                    <Field label={translate.fieldColor} value={(getLanguage() === 'lt' && result.colorLt) || result.colorEn} />
+                    <Field label={translate.fieldFuel} value={result.interfaceNameLt} />
+                    <Field label={translate.fieldEngine} value={result.vinDecode?.engine ?? (result.engineCapacity ? `${result.engineCapacity} cc` : null)} />
+                    <Field label={translate.fieldPower} value={result.maxNetPower ? `${result.maxNetPower} kW` : null} />
                 </div>
                 <div>
-                    {result.vinDecode?.transmission && <Field label="Transmission" value={result.vinDecode.transmission} />}
-                    {result.vinDecode?.drive && <Field label="Drive" value={result.vinDecode.drive} />}
-                    {result.vinDecode?.trim && <Field label="Trim" value={result.vinDecode.trim} />}
-                    <Field label="Type" value={result.vinDecode?.type ?? result.typeName ?? null} />
-                    {result.vinDecode?.origin && <Field label="Origin" value={result.vinDecode.origin} />}
+                    {result.vinDecode?.transmission && <Field label={translate.fieldTransmission} value={result.vinDecode.transmission} />}
+                    {result.vinDecode?.drive && <Field label={translate.fieldDrive} value={result.vinDecode.drive} />}
+                    {result.vinDecode?.trim && <Field label={translate.fieldTrim} value={result.vinDecode.trim} />}
+                    <Field label={translate.fieldType} value={result.vinDecode?.type ?? result.typeName ?? null} />
+                    {result.vinDecode?.origin && <Field label={translate.fieldOrigin} value={result.vinDecode.origin} />}
                 </div>
             </div>
         </div>
         <p className="mt-6 pt-4 border-t border-white/5 text-[9.5px] text-white/18 font-body uppercase tracking-[0.16em]">
-            Some details may be inaccurate — verify with official registries
+            {translate.vehicleDisclaimer}
         </p>
     </DataCard>
 )
 
+// ── Insurer Contact ───────────────────────────────────────────────────────────
+
+const ContactRow = ({ icon: Icon, children }: { icon: any; children: React.ReactNode }) => (
+    <div className="flex items-start gap-2.5 py-1.5 text-sm font-body text-white/60">
+        <Icon className="w-3.5 h-3.5 mt-0.5 shrink-0 text-white/25" aria-hidden="true" />
+        <div className="min-w-0 break-words">{children}</div>
+    </div>
+)
+
+const linkClass = 'hover:text-[#F4D03F] transition-colors duration-150'
+
+// CAB lists several numbers in one field, e.g. "19111, +370 (5) 249 1911"
+const InsurerContact = ({ contact }: { contact: any }) => {
+    if (!contact) return null
+    const phones = (contact.phone ?? '').split(',').map((p: string) => p.trim()).filter(Boolean)
+    return (
+        <div className="mt-4 pt-3 border-t border-white/5">
+            <p className="text-[11px] uppercase tracking-wider text-white/30 font-body font-medium mb-1">{translate.insurerContacts}</p>
+            {phones.length > 0 && (
+                <ContactRow icon={Phone}>
+                    {phones.map((phone: string, i: number) => (
+                        <span key={phone}>
+                            {i > 0 && ', '}
+                            <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className={linkClass}>{phone}</a>
+                        </span>
+                    ))}
+                </ContactRow>
+            )}
+            {contact.email && (
+                <ContactRow icon={Mail}>
+                    <a href={`mailto:${contact.email}`} className={linkClass}>{contact.email}</a>
+                </ContactRow>
+            )}
+            {contact.website && (
+                <ContactRow icon={Globe}>
+                    <a href={contact.website} target="_blank" rel="noreferrer" className={linkClass}>
+                        {contact.website.replace(/^https?:\/\//, '')}
+                    </a>
+                </ContactRow>
+            )}
+            {contact.address && <ContactRow icon={MapPin}>{contact.address}</ContactRow>}
+        </div>
+    )
+}
+
 // ── Insurance Card ────────────────────────────────────────────────────────────
 
 const InsuranceCard = ({ insurance }: { insurance: any }) => (
-    <DataCard icon={Shield} title="Insurance">
+    <DataCard icon={Shield} title={translate.insuranceCardTitle}>
         {insurance.found ? (
             <div className="space-y-1">
                 {insurance.logo && (
                     <div className="mb-4 pb-4 border-b border-white/5">
                         <img
                             src={insurance.logo}
-                            alt={insurance.insurerName ?? 'Insurer logo'}
+                            alt={insurance.insurerName ?? translate.insurerLogoAlt}
                             className="h-7 opacity-60 grayscale hover:grayscale-0 hover:opacity-90 transition-all duration-300"
                         />
                     </div>
                 )}
-                <Field label="Insurer" value={insurance.insurerName} />
+                <Field label={translate.fieldInsurer} value={insurance.insurerName} />
+                {insurance.policyNo && <Field label={translate.fieldPolicyNo} value={insurance.policyNo} mono />}
+                {insurance.contractNo && <Field label={translate.fieldContractNo} value={insurance.contractNo} mono />}
                 <div className="mt-4 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#00E676] shadow-[0_0_6px_#00E676]" />
-                    <span className="text-[11px] text-[#00E676] font-display font-bold uppercase tracking-wider">Active coverage</span>
+                    <span className="text-[11px] text-[#00E676] font-display font-bold uppercase tracking-wider">{translate.insuranceActive}</span>
                 </div>
+                <InsurerContact contact={insurance.contact} />
+                <a
+                    href="https://www.cab.lt/el-deklaravimas/"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-1.5 text-[11px] text-[#F4D03F]/55 hover:text-[#F4D03F] font-body transition-colors duration-150"
+                >
+                    <FileText className="w-3 h-3" aria-hidden="true" />
+                    {translate.insuranceDeclareAccident}
+                </a>
+            </div>
+        ) : insurance.lastKnown ? (
+            <div className="space-y-1">
+                <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl mb-4 border bg-[#FF9100]/6 border-[#FF9100]/15">
+                    <span className="w-2 h-2 rounded-full bg-[#FF9100] shadow-[0_0_8px_#FF9100]" />
+                    <span className="font-display font-bold text-sm text-[#FF9100]">
+                        {insurance.checked ? translate.insuranceNoActivePolicy : translate.insurancePolicyUnknown}
+                    </span>
+                </div>
+                <Field label={translate.fieldLastKnownInsurer} value={insurance.lastKnown.insurerName} />
+                <Field label={translate.fieldInsuredOn} value={formatDate(insurance.lastKnown.asOf)} />
+                <p className="mt-3 text-[11px] text-white/24 font-body leading-relaxed">
+                    {insurance.checked
+                        ? translate.insuranceEarlierPolicyNote
+                        : insurance.error}
+                </p>
             </div>
         ) : (
             <div className="flex flex-col items-center text-center py-5 gap-3.5">
@@ -517,9 +654,9 @@ const InsuranceCard = ({ insurance }: { insurance: any }) => (
                     <Shield className="w-5 h-5 text-[#FF9100]/50" aria-hidden="true" />
                 </div>
                 <div>
-                    <p className="text-sm font-display font-bold text-white/38">No record found</p>
+                    <p className="text-sm font-display font-bold text-white/38">{translate.insuranceNoRecord}</p>
                     <p className="text-[11px] text-white/24 font-body mt-1.5 leading-relaxed max-w-45 mx-auto">
-                        Not in the CAB registry — may be exempt or unregistered
+                        {translate.insuranceNoRecordDesc}
                     </p>
                 </div>
             </div>
@@ -536,14 +673,14 @@ const InspectionCard = ({ result }: { result: any }) => {
         : null
     const calendarHref = tiIso
         ? `https://www.google.com/calendar/render?action=TEMPLATE` +
-          `&text=${encodeURIComponent(`Technical Inspection: ${result.vehicleMake} ${result.vehicleCommercialName}`)}` +
+          `&text=${encodeURIComponent(withParams(translate.calendarEventTitle, { vehicle: `${result.vehicleMake} ${result.vehicleCommercialName}` }))}` +
           `&dates=${tiIso}/${tiIso}` +
-          `&details=${encodeURIComponent(`Plate: ${result.plateNo}\nVIN: ${result.vin ?? ''}`)}` +
+          `&details=${encodeURIComponent(withParams(translate.calendarEventDetails, { plate: result.plateNo, vin: result.vin ?? '' }))}` +
           `&sf=true&output=xml`
         : null
 
     return (
-        <DataCard icon={Wrench} title="Technical Inspection">
+        <DataCard icon={Wrench} title={translate.technicalInspection}>
             <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl mb-4 border ${
                 valid
                     ? 'bg-[#00E676]/6 border-[#00E676]/15'
@@ -551,10 +688,10 @@ const InspectionCard = ({ result }: { result: any }) => {
             }`}>
                 <span className={`w-2 h-2 rounded-full ${valid ? 'bg-[#00E676] shadow-[0_0_8px_#00E676]' : 'bg-[#FF3D00] shadow-[0_0_8px_#FF3D00]'}`} />
                 <span className={`font-display font-bold text-sm ${valid ? 'text-[#00E676]' : 'text-[#FF3D00]'}`}>
-                    {valid ? 'Valid' : 'Expired'}
+                    {valid ? translate.inspectionValid : translate.inspectionExpired}
                 </span>
             </div>
-            <Field label="Valid until" value={formatDate(result.technicalInspectionValidUntil)} />
+            <Field label={translate.fieldValidUntil} value={formatDate(result.technicalInspectionValidUntil)} />
             {calendarHref && (
                 <div className="mt-4">
                     <a
@@ -564,10 +701,131 @@ const InspectionCard = ({ result }: { result: any }) => {
                         className="inline-flex items-center gap-1.5 text-[11px] text-[#F4D03F]/55 hover:text-[#F4D03F] font-body transition-colors duration-150"
                     >
                         <Calendar className="w-3 h-3" aria-hidden="true" />
-                        Add reminder to Google Calendar
+                        {translate.inspectionCalendarLink}
                     </a>
                 </div>
             )}
+        </DataCard>
+    )
+}
+
+// ── Accident History Card ─────────────────────────────────────────────────────
+
+const CAB_VIN_CHECK_URL = 'https://www.cab.lt/planuojantiems-isigyti-automobili/'
+
+// cab.lt can't be queried from this page (no CORS, no framing), so send the visitor there with the VIN copied
+const CabCheckLink = ({ vin }: { vin: string }) => {
+    const [copied, setCopied] = useState(false)
+    return (
+        <div className="mt-3">
+            <a
+                href={CAB_VIN_CHECK_URL}
+                target="_blank"
+                rel="noreferrer"
+                onClick={() => {
+                    navigator.clipboard?.writeText(vin).then(() => setCopied(true), () => {})
+                }}
+                className="inline-flex items-center gap-1.5 text-[11px] text-[#F4D03F]/55 hover:text-[#F4D03F] font-body transition-colors duration-150"
+            >
+                <Globe className="w-3 h-3" aria-hidden="true" />
+                {translate.accidentsCheckOnCab}
+            </a>
+            {copied && (
+                <p className="text-[10.5px] text-white/30 font-body mt-1">{translate.accidentsVinCopied}</p>
+            )}
+        </div>
+    )
+}
+
+const AccidentsCard = ({ plate, vin, initial }: { plate: string; vin: string; initial: any }) => {
+    const [state, setState] = useState<any>(initial ?? { status: 'none' })
+    const [checking, setChecking] = useState(false)
+    const [error, setError] = useState<string | null>(null)
+
+    const check = async () => {
+        setChecking(true)
+        setError(null)
+        try {
+            const response = await fetch(`/api/plate/${plate}/accidents`, { method: 'POST' })
+            const body = await response.json()
+            if (!response.ok) throw new Error(body?.error ?? withParams(translate.accidentsCheckFailed, { status: response.status }))
+            setState(body)
+        } catch (err: any) {
+            setError(err.message)
+        } finally {
+            setChecking(false)
+        }
+    }
+
+    if (state.status === 'done') return <AccidentResult accidents={state.accidents} />
+
+    return (
+        <DataCard icon={History} title={translate.accidentsCardTitle}>
+            {state.status === 'queued' ? (
+                <>
+                    <div className="flex items-center gap-2.5 px-4 py-3 rounded-xl mb-3 border bg-[#FF9100]/6 border-[#FF9100]/15">
+                        <span className="w-2 h-2 rounded-full bg-[#FF9100] shadow-[0_0_8px_#FF9100]" />
+                        <span className="font-display font-bold text-sm text-[#FF9100]">{translate.accidentsScheduled}</span>
+                    </div>
+                    <p className="text-[11px] text-white/30 font-body leading-relaxed">
+                        {translate.accidentsScheduledDesc}
+                    </p>
+                </>
+            ) : (
+                <>
+                    <p className="text-[11px] text-white/30 font-body leading-relaxed mb-4">
+                        {translate.accidentsIntro}
+                    </p>
+                    <button
+                        onClick={check}
+                        disabled={checking}
+                        className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F4D03F]/10 border border-[#F4D03F]/25 text-[#F4D03F] text-xs font-display font-bold uppercase tracking-wider hover:bg-[#F4D03F]/15 disabled:opacity-50 disabled:cursor-wait transition-colors duration-150 cursor-pointer"
+                    >
+                        {checking
+                            ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                            : <History className="w-3.5 h-3.5" aria-hidden="true" />}
+                        {checking ? translate.accidentsChecking : translate.accidentsCheckButton}
+                    </button>
+                    {error && <p className="text-[11px] text-[#FF3D00]/70 font-body mt-3">{error}</p>}
+                </>
+            )}
+            {(state.status === 'queued' || error) && <CabCheckLink vin={vin} />}
+        </DataCard>
+    )
+}
+
+const AccidentResult = ({ accidents }: { accidents: any }) => {
+    const years = accidents.years ?? 5
+    const clean = accidents.known && accidents.count === 0
+    const tone = !accidents.known ? 'white' : clean ? 'green' : 'red'
+    const styles = {
+        white: { box: 'bg-white/4 border-white/8', dot: 'bg-white/40', text: 'text-white/55' },
+        green: { box: 'bg-[#00E676]/6 border-[#00E676]/15', dot: 'bg-[#00E676] shadow-[0_0_8px_#00E676]', text: 'text-[#00E676]' },
+        red:   { box: 'bg-[#FF3D00]/6 border-[#FF3D00]/15', dot: 'bg-[#FF3D00] shadow-[0_0_8px_#FF3D00]', text: 'text-[#FF3D00]' },
+    }[tone]
+    const label = !accidents.known
+        ? translate.accidentsNoCabRecords
+        : clean
+            ? translate.accidentsNone
+            : withParams(translate.accidentsCount(accidents.count), { count: accidents.count })
+
+    return (
+        <DataCard icon={History} title={translate.accidentsCardTitle}>
+            <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl mb-4 border ${styles.box}`}>
+                <span className={`w-2 h-2 rounded-full ${styles.dot}`} />
+                <span className={`font-display font-bold text-sm ${styles.text}`}>{label}</span>
+            </div>
+            <Field label={translate.fieldPeriod} value={withParams(translate.periodLastYears, { years })} />
+            {accidents.firstInsuredInLt
+                ? <Field label={translate.fieldFirstInsuredInLt} value={formatDate(accidents.firstInsuredInLt)} />
+                : accidents.known && <Field label={translate.fieldRecordsSince} value={formatDate(accidents.knownFrom)} />}
+            <p className="mt-3 text-[11px] text-white/24 font-body leading-relaxed">
+                {accidents.firstInsuredInLt
+                    ? translate.accidentsFirstInsuredNote
+                    : accidents.known
+                    ? translate.accidentsKnownNote
+                    : translate.accidentsUnknownNote}
+            </p>
         </DataCard>
     )
 }
@@ -586,7 +844,7 @@ const RawDataCollapsible = ({ data }: { data: any }) => {
             >
                 <div className="flex items-center gap-2.5">
                     <Terminal className="w-3.5 h-3.5 text-white/22" aria-hidden="true" />
-                    <span className="text-[10.5px] font-display font-bold uppercase tracking-[0.16em] text-white/32">Raw VIN Data</span>
+                    <span className="text-[10.5px] font-display font-bold uppercase tracking-[0.16em] text-white/32">{translate.rawVinData}</span>
                 </div>
                 <ChevronRight className={`w-4 h-4 text-white/20 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} aria-hidden="true" />
             </button>
@@ -623,6 +881,9 @@ const Results = ({ result, plate, carImg }: { result: any; plate: string; carImg
             <VehicleCard result={result} carImg={carImg} />
             <InsuranceCard insurance={result.insurance} />
             <InspectionCard result={result} />
+            {result.vin && (
+                <AccidentsCard key={result.vin} plate={plate} vin={result.vin} initial={result.accidents} />
+            )}
         </div>
         <RawDataCollapsible data={result.vinDecode} />
     </div>
@@ -642,6 +903,13 @@ const VehicleServiceUI = () => {
         () => CAR_IMAGES[Math.floor(Math.random() * CAR_IMAGES.length)]!
     )
     const [wikiImg, setWikiImg] = useState<WikiCarImage | null>(null)
+    const [language, setLanguage] = useState(getLanguage)
+
+    // Components read `translate` while rendering, so changing state here re-renders the whole tree
+    const changeLanguage = useCallback((next: LanguageCode) => {
+        applyLanguage(next)
+        setLanguage(next)
+    }, [])
 
     const notify = useCallback((type: string, title: string, desc = '') => {
         setToast({ type, title, desc })
@@ -649,11 +917,11 @@ const VehicleServiceUI = () => {
     }, [])
 
     const runLookup = useCallback(async (rawPlate: string, updateHistory = true) => {
-        if (!rawPlate.trim()) { notify('error', 'Enter a plate number'); return }
+        if (!rawPlate.trim()) { notify('error', translate.toastEnterPlate); return }
 
         const plate = PlateNumber.tryParse(rawPlate)
         if (!plate) {
-            notify('error', 'Invalid plate format', 'Supported: ABC 123, EV 1234, T 12345, P 12345, etc.')
+            notify('error', translate.toastInvalidPlate, translate.toastInvalidPlateDesc)
             return
         }
         const cleaned = plate.toString()
@@ -672,7 +940,7 @@ const VehicleServiceUI = () => {
             const response = await fetch(`/api/plate/${cleaned}`)
             const lookup = await response.json()
             if (!response.ok) {
-                throw new Error(lookup?.error ?? `Lookup failed (${response.status})`)
+                throw new Error(lookup?.error ?? withParams(translate.lookupFailedStatus, { status: response.status }))
             }
 
             setResult(lookup)
@@ -688,12 +956,18 @@ const VehicleServiceUI = () => {
             }
 
             if (!lookup.insurance?.found) {
-                notify('warning', 'Insurance data not found', lookup.insurance?.error ?? 'Showing available vehicle information')
+                notify(
+                    'warning',
+                    translate.toastInsuranceNotFound,
+                    lookup.insurance?.lastKnown && lookup.insurance?.checked
+                        ? translate.toastNoActivePolicy
+                        : lookup.insurance?.error ?? translate.toastShowingAvailable,
+                )
             }
         } catch (err: any) {
-            const msg = err.message || 'An unexpected error occurred'
+            const msg = err.message || translate.unexpectedError
             setError(msg)
-            notify('error', 'Lookup failed', msg)
+            notify('error', translate.lookupFailed, msg)
         } finally {
             setLoading(false)
         }
@@ -722,7 +996,7 @@ const VehicleServiceUI = () => {
     return (
         <div className="min-h-dvh bg-[#0B0C10] text-white">
             <Toast msg={toast} />
-            <Header />
+            <Header language={language} onLanguageChange={changeLanguage} />
 
             <Hero
                 plate={plateNo}
@@ -747,13 +1021,13 @@ const VehicleServiceUI = () => {
                         <div className="w-12 h-12 mx-auto mb-5 rounded-full bg-[#FF3D00]/[0.07] border border-[#FF3D00]/15 flex items-center justify-center">
                             <AlertCircle className="w-6 h-6 text-[#FF3D00]" aria-hidden="true" />
                         </div>
-                        <h2 className="font-display font-black text-xl text-white mb-2">Lookup failed</h2>
+                        <h2 className="font-display font-black text-xl text-white mb-2">{translate.lookupFailed}</h2>
                         <p className="text-white/45 font-body text-sm leading-relaxed">{error}</p>
                         <button
                             onClick={() => setError(null)}
                             className="mt-6 px-5 py-2 rounded-xl border border-white/8 text-white/40 hover:text-white/65 hover:border-white/15 font-body text-xs transition-colors duration-150 cursor-pointer"
                         >
-                            Dismiss
+                            {translate.dismiss}
                         </button>
                     </div>
                 )}
@@ -764,11 +1038,11 @@ const VehicleServiceUI = () => {
                     <p>
                         <span className="font-display font-bold text-white/45">CARAPI</span>
                         <span className="mx-2 text-white/10">·</span>
-                        Data from{' '}
+                        {translate.footerDataFrom}{' '}
                         <span className="text-white/38">Regitra</span>
-                        {' & '}
+                        {` ${translate.footerAnd} `}
                         <span className="text-white/38">CAB</span>
-                        {' official registries · For informational purposes only'}
+                        {` ${translate.footerDisclaimer}`}
                     </p>
                     <p className="font-mono-plate uppercase tracking-widest">LT · v1.0</p>
                 </div>

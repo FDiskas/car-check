@@ -10,15 +10,16 @@ CarApi — Bun + Elysia API and React SPA for Lithuanian vehicle lookup by plate
 
 - [architecture-overview](project/architecture-overview.md) — End-to-end plate lookup flow and module roles. tags: architecture, flow
 - [tech-stack](project/tech-stack.md) — Bun/Elysia/React/Tailwind/Puppeteer, scripts, style. tags: stack, tooling
-- [external-sources](project/external-sources.md) — cab.lt, eregitra.lt, auto.dev, Wikipedia integrations. tags: scraping, sources
+- [external-sources](project/external-sources.md) — cab.lt, eregitra.lt, auto.dev, Wikipedia integrations; cab.lt past-date query yields historical VIN; insurer contacts, first-seen date. tags: scraping, sources, vin
 - [configuration](project/configuration.md) — Environment variables and defaults. tags: env
+- [frontend-i18n](project/frontend-i18n.md) — EN/LT translations (vertimai tool format), language switcher, plural caveat. tags: i18n, frontend
 - [deployment-server](project/deployment-server.md) — die.lt server via ssh root@, Dokploy-managed. tags: deploy, ssh
 
 ## gotchas/ ([Topic Index](gotchas/INDEX.md))
 
 - [regitra-worker](gotchas/regitra-worker.md) — Subprocess worker pitfalls. tags: puppeteer, build
 - [frontend-car-image](gotchas/frontend-car-image.md) — Duplicate Wikipedia image logic in UI. tags: frontend
-- [cab-lt-rate-limit](gotchas/cab-lt-rate-limit.md) — cab.lt 6/day/plate per IP limit → no VIN → Regitra skipped. tags: cab.lt, prod
+- [cab-lt-rate-limit](gotchas/cab-lt-rate-limit.md) — cab.lt limits: 6/day/plate (insurance), 6/day/IP total (accident VIN check). tags: cab.lt, prod
 - [dokploy-railpack-no-cache](gotchas/dokploy-railpack-no-cache.md) — Railpack deploys have no cache (~5 min). tags: dokploy, build
 
 ## decisions/ ([Topic Index](decisions/INDEX.md))
