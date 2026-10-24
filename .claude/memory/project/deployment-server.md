@@ -1,0 +1,26 @@
+---
+name: deployment-server
+description: die.lt hosting server — SSH as root, apps run as Dokploy-managed Docker Swarm services behind Traefik.
+keywords: [deploy, server, die.lt, ssh, dokploy, docker, swarm, traefik, crowdsec]
+updated: 2026-10-24
+---
+
+### Rule / Fact
+
+- Host: `die.lt`, connect with `ssh root@die.lt`. Plain `ssh die.lt` from the devcontainer fails because the default user `vscode` does not exist there.
+- Auth: the developer's key `id_rsa_die.lt` is forwarded into the devcontainer through the VS Code SSH agent. There is no `~/.ssh/config` in the container.
+- Platform: **Dokploy** (v0.30.x, UI on port 3000) manages the apps as Docker Swarm services named `<app>-<6-char-id>`. Its own postgres and redis run alongside.
+- Ingress: `dokploy-traefik` is the only service publishing 80/443. **CrowdSec** runs as a security layer.
+- This CarApi project is the `vibe-car-lqcpws` service (confirmed by the developer), public at **https://car.coders.lt**. Image built by Nixpacks, app in `/app`, started with `bun --smol src/index.ts`. The server hosts many other unrelated `vibe-*` apps.
+
+- Dokploy app settings for car-check: provider GitHub (repo `car-check`, branch `main`, build path `/`), trigger **On Push** (a push to main redeploys), build type **Nixpacks**. Dokploy only uses a Dockerfile when Build Type is set to "Dockerfile"; adding the file alone changes nothing.
+
+### Context & Why
+
+The developer hosts their side projects on this one box through Dokploy, so deploys go through Dokploy, not manual `docker run`.
+
+### Practical Impact
+
+- Use `root@` for every SSH command.
+- Do not restart or remove other `vibe-*`, `dokploy-*`, traefik or crowdsec containers.
+- CrowdSec/firewall blocks SSH after a burst of connections: about 5 quick `ssh` calls in a few minutes got the dev IP's port 22 timing out while HTTPS kept working. Batch everything into as few SSH sessions as possible, and do not guess usernames.

@@ -1,0 +1,25 @@
+# Project Memory Index
+
+CarApi — Bun + Elysia API and React SPA for Lithuanian vehicle lookup by plate (insurance, registry, VIN, image).
+
+## developer/ ([Topic Index](developer/INDEX.md))
+
+- [preferences](developer/preferences.md) — Always use auto-memory; reply in Lithuanian. tags: workflow, language
+
+## project/ ([Topic Index](project/INDEX.md))
+
+- [architecture-overview](project/architecture-overview.md) — End-to-end plate lookup flow and module roles. tags: architecture, flow
+- [tech-stack](project/tech-stack.md) — Bun/Elysia/React/Tailwind/Puppeteer, scripts, style. tags: stack, tooling
+- [external-sources](project/external-sources.md) — cab.lt, eregitra.lt, auto.dev, Wikipedia integrations. tags: scraping, sources
+- [configuration](project/configuration.md) — Environment variables and defaults. tags: env
+- [deployment-server](project/deployment-server.md) — die.lt server via ssh root@, Dokploy-managed. tags: deploy, ssh
+
+## gotchas/ ([Topic Index](gotchas/INDEX.md))
+
+- [regitra-worker](gotchas/regitra-worker.md) — Subprocess worker pitfalls. tags: puppeteer, build
+- [frontend-car-image](gotchas/frontend-car-image.md) — Duplicate Wikipedia image logic in UI. tags: frontend
+- [prod-bun-puppeteer-crash](gotchas/prod-bun-puppeteer-crash.md) — Prod Bun 1.3.0 crashes on puppeteer → no technical data. tags: prod, bun
+
+## decisions/ ([Topic Index](decisions/INDEX.md))
+
+- [build-bun-version-pinning](decisions/build-bun-version-pinning.md) — Bun version pinning: Nixpacks no, Railpack yes (engines.bun / packageManager). tags: build, bun

@@ -1,0 +1,21 @@
+---
+name: build-bun-version-pinning
+description: How the Bun version can (and cannot) be pinned in Dokploy builders — Nixpacks ignores engines.bun, Railpack honours it.
+keywords: [nixpacks, railpack, dockerfile, bun-version, engines, packageManager, dokploy, puppeteer, build]
+updated: 2026-10-24
+---
+
+### Rule / Fact
+
+- **Nixpacks**: you cannot pin the Bun version through `package.json`. `engines` is read only for `node`, and only the major version counts. Bun comes from a nixpkgs archive commit hard-coded in each Nixpacks release (`BUN_NIXPKGS_ARCHIVE` in `src/providers/node/mod.rs`); no `NIXPACKS_BUN_VERSION` exists. Workarounds: a `nixpacks.toml` with `nixpkgsArchive` pointing at a commit that has the wanted bun, or custom `cmds` that install bun manually.
+- **Railpack** (also selectable in Dokploy) resolves the Bun version in this order: `RAILPACK_BUN_VERSION` env, then `packageManager: "bun@x.y.z"`, then `engines.bun`, then the default `latest`. Source: `core/providers/node/package_manager.go` and `node.go`.
+- When `puppeteer` is listed in dependencies or devDependencies, Railpack automatically adds Chrome runtime apt libraries to the deploy image. `/root/.cache`, where Puppeteer downloads Chrome, is copied into the final image.
+- Railpack prunes devDependencies only when `RAILPACK_PRUNE_DEPS` is truthy. It must stay off, because puppeteer is a devDependency that the worker needs at runtime.
+
+### Context & Why
+
+Prod crashed because Nixpacks shipped Bun 1.3.0 (see [[prod-bun-puppeteer-crash]]).
+
+### Practical Impact
+
+Chosen fix: package.json pins `bun@1.4.4` through both `packageManager` and `engines.bun`. When the bun version changes, update both fields, plus the devcontainer and local install. Dokploy Build Type also has to be switched to Railpack in the UI by the developer; pinning in package.json has no effect under Nixpacks. In short, the approach is: switch Dokploy Build Type to Railpack and pin bun with `packageManager` or `engines.bun` in package.json. Fallback: a Dockerfile.
