@@ -37,6 +37,7 @@ export type PlateLookupResult = Record<string, unknown> & {
 		found: boolean
 		insurerName: string | null
 		logo: string | null
+		error: string | null
 	}
 	vinDecode: unknown
 	carImage: CarImage | null
@@ -59,27 +60,40 @@ export class PlateLookup {
 	}
 
 	private async fetchFresh(plate: PlateNumber): Promise<PlateLookupResult> {
+		let insuranceError: string | null = null
 		const insurance = await this.sources
 			.fetchInsurance(plate)
-			.catch(() => null)
+			.catch((error: Error) => {
+				insuranceError = error.message
+				return null
+			})
 
 		const vin = insurance?.vin ?? ''
-		const [vehicle, vinDecode] = await Promise.all([
-			this.sources.fetchVehicle({
-				registrationNo: '',
-				vin,
-				plateNo: insurance?.plate ?? plate.toString()
-			}),
-			vin ? this.sources.decodeVin(vin).catch(() => null) : null
-		])
+		// Regitra rejects requests without a VIN (HTTP 400), so don't waste a browser run
+		const [vehicle, vinDecode]: [Record<string, unknown>, unknown] =
+			await Promise.all([
+				vin
+					? this.sources.fetchVehicle({
+							registrationNo: '',
+							vin,
+							plateNo: insurance?.plate ?? plate.toString()
+						})
+					: {
+							error: 'Vehicle registration lookup skipped: VIN unknown',
+							details:
+								insuranceError ?? insurance?.message ?? null
+						},
+				vin ? this.sources.decodeVin(vin).catch(() => null) : null
+			])
 
 		return {
 			...vehicle,
-			vin: vehicle.vin ?? vin ?? null,
+			vin: vehicle.vin ?? (vin || null),
 			insurance: {
 				found: insurance?.success !== false && !!insurance?.insurer,
 				insurerName: insurance?.insurer ?? null,
-				logo: insurance?.insurerLogo ?? null
+				logo: insurance?.insurerLogo ?? null,
+				error: insuranceError ?? (insurance?.message as string) ?? null
 			},
 			vinDecode,
 			carImage: await this.findCarImage(vehicle, vinDecode),

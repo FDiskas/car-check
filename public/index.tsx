@@ -688,7 +688,7 @@ const VehicleServiceUI = () => {
             }
 
             if (!lookup.insurance?.found) {
-                notify('warning', 'Insurance data not found', 'Showing available vehicle information')
+                notify('warning', 'Insurance data not found', lookup.insurance?.error ?? 'Showing available vehicle information')
             }
         } catch (err: any) {
             const msg = err.message || 'An unexpected error occurred'

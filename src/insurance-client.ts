@@ -59,8 +59,10 @@ export const fetchInsurance = async (
 
 	const mainInfo = insuranceData?.data?.main
 	if (!mainInfo?.policyNo) {
+		// CAB reports failures (e.g. the 6 queries/plate/day limit) in data.main.error
 		throw new Error(
-			insuranceData?.data?.error ||
+			mainInfo?.error ||
+				insuranceData?.data?.error ||
 				`No insurance policy found for ${cleanPlate}`
 		)
 	}

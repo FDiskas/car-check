@@ -10,7 +10,9 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 const plate = PlateNumber.tryParse('HUD898')!
 
-const stubSources = (overrides: Partial<LookupSources> = {}): LookupSources & {
+const stubSources = (
+	overrides: Partial<LookupSources> = {}
+): LookupSources & {
 	calls: string[]
 } => {
 	const calls: string[] = []
@@ -138,7 +140,29 @@ describe('PlateLookup.run', () => {
 		expect(sources.calls).toEqual(['insurance', 'vehicle', 'vin', 'image'])
 	})
 
-	it('when insurance lookup fails, still returns vehicle data with insurance not found', async () => {
+	it('when insurance lookup fails, reports the exact insurance error', async () => {
+		const sources = stubSources({
+			fetchInsurance: async () => {
+				throw new Error(
+					'the same host is quering for the same car more than 6 times a day'
+				)
+			}
+		})
+
+		const result = await new PlateLookup(cache, sources).run(plate)
+
+		expect(result).toMatchObject({
+			insurance: {
+				found: false,
+				insurerName: null,
+				logo: null,
+				error: 'the same host is quering for the same car more than 6 times a day'
+			},
+			vinDecode: null
+		})
+	})
+
+	it('when no VIN is known, skips the vehicle registry and VIN decoding', async () => {
 		const sources = stubSources({
 			fetchInsurance: async () => {
 				throw new Error('CAB is down')
@@ -148,21 +172,23 @@ describe('PlateLookup.run', () => {
 		const result = await new PlateLookup(cache, sources).run(plate)
 
 		expect(result).toMatchObject({
-			vehicleMake: 'AUDI',
-			insurance: { found: false, insurerName: null, logo: null },
-			vinDecode: null
+			error: 'Vehicle registration lookup skipped: VIN unknown',
+			details: 'CAB is down',
+			vin: null,
+			vinDecode: null,
+			carImage: null
 		})
+		expect(sources.calls).toEqual([])
 	})
 
-	it('when no VIN is known, skips VIN decoding', async () => {
+	it('when no VIN is known, does not cache the result', async () => {
 		const sources = stubSources({
 			fetchInsurance: async () => ({ success: false, plate: 'HUD898' })
 		})
 
-		const result = await new PlateLookup(cache, sources).run(plate)
+		await new PlateLookup(cache, sources).run(plate)
 
-		expect(result).toMatchObject({ vinDecode: null })
-		expect(sources.calls).not.toContain('vin')
+		expect(await cache.get(plate)).toBeNull()
 	})
 
 	it('when the vehicle source reports an error, does not cache the result', async () => {
