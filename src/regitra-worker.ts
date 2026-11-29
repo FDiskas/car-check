@@ -13,7 +13,42 @@ const PAGE_URL =
 const API_URL =
 	'https://www.eregitra.lt/clients-self-service-backend/public/vehicle/registration-data'
 
+const BROWSER_CLOSE_TIMEOUT_MS = 5000
+const SIGNAL_EXIT_CODES = { SIGTERM: 143, SIGINT: 130, SIGHUP: 129 } as const
+
 puppeteer.use(StealthPlugin())
+
+let activeBrowser: any = null
+
+// Puppeteer starts Chrome detached, so it leads its own process group;
+// killing the group also takes down renderer, GPU and zygote helpers.
+const killChromeProcessGroup = (browser: any) => {
+	const chrome = browser?.process?.()
+	if (!chrome?.pid || chrome.exitCode !== null) return
+	try {
+		process.kill(-chrome.pid, 'SIGKILL')
+	} catch {
+		chrome.kill('SIGKILL')
+	}
+}
+
+const closeBrowser = async (browser: any) => {
+	const closed = browser.close().then(
+		() => true,
+		() => false
+	)
+	const timedOut = Bun.sleep(BROWSER_CLOSE_TIMEOUT_MS).then(() => false)
+	if (!(await Promise.race([closed, timedOut]))) killChromeProcessGroup(browser)
+}
+
+// Puppeteer's own SIGTERM handler closes Chrome but never exits, which left
+// timed-out workers spinning forever, so signals are handled here instead.
+for (const [signal, exitCode] of Object.entries(SIGNAL_EXIT_CODES)) {
+	process.on(signal, () => {
+		killChromeProcessGroup(activeBrowser)
+		process.exit(exitCode)
+	})
+}
 
 const runRegitraTask = async (body: FetchVehicleBody) => {
 	const { registrationNo, vin, plateNo } = body
@@ -24,8 +59,12 @@ const runRegitraTask = async (body: FetchVehicleBody) => {
 	try {
 		browser = await puppeteer.launch({
 			headless: true,
-			args: CONFIG.browserLaunchArgs
+			args: CONFIG.browserLaunchArgs,
+			handleSIGINT: false,
+			handleSIGTERM: false,
+			handleSIGHUP: false
 		})
+		activeBrowser = browser
 
 		context = await browser.createBrowserContext()
 		page = await context.newPage()
@@ -95,12 +134,8 @@ const runRegitraTask = async (body: FetchVehicleBody) => {
 	} finally {
 		if (page) await page.close().catch(() => {})
 		if (context) await context.close().catch(() => {})
-		if (browser) {
-			await browser.close().catch(() => {
-				const proc = browser.process?.()
-				if (proc && !proc.killed) proc.kill('SIGKILL')
-			})
-		}
+		if (browser) await closeBrowser(browser)
+		activeBrowser = null
 	}
 }
 
@@ -114,10 +149,12 @@ const main = async () => {
 	const body = JSON.parse(decodedPayload) as FetchVehicleBody
 	const result = await runRegitraTask(body)
 
-	process.stdout.write(JSON.stringify(result))
+	await Bun.write(Bun.stdout, JSON.stringify(result))
+	process.exit(0)
 }
 
 main().catch((error: any) => {
+	killChromeProcessGroup(activeBrowser)
 	process.stderr.write(error?.message || 'Regitra worker crashed')
 	process.exit(1)
 })

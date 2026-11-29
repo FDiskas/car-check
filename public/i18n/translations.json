@@ -354,8 +354,8 @@
     "lt": "Neteisingas numerio formatas"
   },
   "toastInvalidPlateDesc": {
-    "en": "Supported: ABC 123, EV 1234, T 12345, P 12345, etc.",
-    "lt": "Palaikoma: ABC 123, EV 1234, T 12345, P 12345 ir kt."
+    "en": "Supported: ABC 123, EV 1234, T 12345 and vanity plates of up to 6 Latin letters or digits",
+    "lt": "Palaikoma: ABC 123, EV 1234, T 12345 ir vardiniai numeriai iki 6 lotyniškų raidžių ar skaitmenų"
   },
   "toastInsuranceNotFound": {
     "en": "Insurance data not found",
@@ -396,5 +396,9 @@
   "footerDisclaimer": {
     "en": "official registries · For informational purposes only",
     "lt": "oficialių registrų · Tik informaciniais tikslais"
+  },
+  "footerSourceCode": {
+    "en": "Source code on GitHub",
+    "lt": "Išeities kodas GitHub'e"
   }
 }

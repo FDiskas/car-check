@@ -4,6 +4,8 @@ const MAX_BROWSER_CONCURRENCY = Number(Bun.env.MAX_BROWSER_CONCURRENCY ?? 2)
 const REGITRA_WORKER_TIMEOUT_MS = Number(
 	Bun.env.REGITRA_WORKER_TIMEOUT_MS ?? 90000
 )
+// Time a worker gets after SIGTERM to kill its Chrome before it is SIGKILLed
+const WORKER_KILL_GRACE_MS = 5000
 
 class Semaphore {
 	private active = 0
@@ -40,8 +42,10 @@ const runRegitraWorker = async (payload: VehicleRequest) => {
 		stderr: 'pipe'
 	})
 
+	let forceKill: Timer | undefined
 	const timeout = setTimeout(() => {
-		worker.kill()
+		worker.kill('SIGTERM')
+		forceKill = setTimeout(() => worker.kill('SIGKILL'), WORKER_KILL_GRACE_MS)
 	}, REGITRA_WORKER_TIMEOUT_MS)
 
 	try {
@@ -63,6 +67,7 @@ const runRegitraWorker = async (payload: VehicleRequest) => {
 		return JSON.parse(output)
 	} finally {
 		clearTimeout(timeout)
+		clearTimeout(forceKill)
 	}
 }
 

@@ -21,6 +21,25 @@ describe('PlateNumber.tryParse', () => {
 		}
 	)
 
+	it.each(['BOSS', 'LABAS', 'A1', 'X', '7', 'MAMA77'])(
+		'when given vanity plate "%s", parses it',
+		(raw) => {
+			expect(PlateNumber.tryParse(raw)?.toString()).toBe(raw)
+		}
+	)
+
+	it('when given vanity plate with spaces "ma ma 7", normalizes to "MAMA7"', () => {
+		expect(PlateNumber.tryParse('ma ma 7')?.toString()).toBe('MAMA7')
+	})
+
+	it('when given 7 characters "ABCDEFG", returns null', () => {
+		expect(PlateNumber.tryParse('ABCDEFG')).toBeNull()
+	})
+
+	it('when given Lithuanian letter "ŠUO", returns null', () => {
+		expect(PlateNumber.tryParse('ŠUO')).toBeNull()
+	})
+
 	it('when given empty string, returns null', () => {
 		expect(PlateNumber.tryParse('')).toBeNull()
 	})

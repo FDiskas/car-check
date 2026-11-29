@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { Elysia, t } from 'elysia'
+import { version } from '../package.json'
 import { staticPlugin } from '@elysiajs/static'
 import { openapi, fromTypes } from '@elysiajs/openapi'
 import indexHtml from '../public/index.html'
@@ -63,7 +64,7 @@ const app = new Elysia()
 					title: 'Vehicle Data API',
 					description:
 						'API to fetch vehicle registration and insurance data from official sources.',
-					version: '1.0.0'
+					version
 				}
 			}
 		})

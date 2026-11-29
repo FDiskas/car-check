@@ -2,7 +2,7 @@
 name: regitra-worker
 description: Regitra scraping runs in a spawned Bun subprocess per request, limited by a semaphore; worker path is cwd-relative.
 keywords: [regitra, puppeteer, subprocess, worker, semaphore, build, compile, chromium]
-updated: 2026-10-24
+updated: 2026-11-29
 ---
 
 ### Rule / Fact
@@ -18,3 +18,4 @@ Isolating Puppeteer in a subprocess guarantees Chromium and its memory are fully
 - The worker path `src/regitra-worker.ts` is relative to the **current working directory** — the server must be started from the repo root, and the `bun build --compile` binary still needs the `src/` sources and `node_modules` (puppeteer) on disk next to it.
 - Worker stdout must contain only the JSON result — never `console.log` in regitra-worker.ts.
 - Chromium must exist (devcontainer installs `/usr/bin/chromium`; otherwise `bun run prepare`).
+- **Signals (fixed 2026-11-29):** puppeteer's default `handleSIGTERM` closes Chrome but never calls `process.exit`, so a Bun worker hit by SIGTERM kept running forever (≈90 % CPU, ~66 MB each). The client then waited on `worker.exited` forever and the semaphore slot leaked. This was reproduced locally. Now the worker launches with `handleSIG*: false` and its own handlers kill Chrome's process group with `process.kill(-pid)`, because Chrome is spawned detached and leads its own group. The worker then exits. The client sends SIGTERM, then SIGKILL after 5 s. Never use a bare SIGKILL on the worker: it orphans the detached Chrome.

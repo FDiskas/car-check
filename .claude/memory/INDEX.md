@@ -17,7 +17,7 @@ CarApi — Bun + Elysia API and React SPA for Lithuanian vehicle lookup by plate
 
 ## gotchas/ ([Topic Index](gotchas/INDEX.md))
 
-- [regitra-worker](gotchas/regitra-worker.md) — Subprocess worker pitfalls. tags: puppeteer, build
+- [regitra-worker](gotchas/regitra-worker.md) — Subprocess worker pitfalls; SIGTERM handling, Chrome process-group kill. tags: puppeteer, build, memory
 - [frontend-car-image](gotchas/frontend-car-image.md) — Duplicate Wikipedia image logic in UI. tags: frontend
 - [cab-lt-rate-limit](gotchas/cab-lt-rate-limit.md) — cab.lt limits: 6/day/plate (insurance), 6/day/IP total (accident VIN check). tags: cab.lt, prod
 - [dokploy-railpack-no-cache](gotchas/dokploy-railpack-no-cache.md) — Railpack deploys have no cache (~5 min). tags: dokploy, build
