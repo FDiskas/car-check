@@ -243,6 +243,10 @@
     "en": "Expired",
     "lt": "Negalioja"
   },
+  "inspectionUnknown": {
+    "en": "Could not check",
+    "lt": "Nepavyko patikrinti"
+  },
   "fieldValidUntil": {
     "en": "Valid until",
     "lt": "Galioja iki"

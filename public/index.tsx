@@ -464,13 +464,36 @@ const Field = ({ label, value, mono = false }: { label: string; value?: string |
 
 // ── Quick Summary Bar ─────────────────────────────────────────────────────────
 
-const StatusPill = ({ label, valid }: { label: string; valid: boolean }) => (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-display font-bold uppercase tracking-wider border ${
-        valid
-            ? 'bg-[#00E676]/[0.07] border-[#00E676]/20 text-[#00E676]'
-            : 'bg-[#FF3D00]/[0.07] border-[#FF3D00]/20 text-[#FF3D00]'
-    }`}>
-        <span className={`w-1.5 h-1.5 rounded-full ${valid ? 'bg-[#00E676]' : 'bg-[#FF3D00]'}`} />
+type CheckStatus = 'valid' | 'invalid' | 'unknown'
+
+// A missing answer means the registry could not be reached, not that the check failed
+const toCheckStatus = (valid: boolean | null | undefined): CheckStatus =>
+    valid == null ? 'unknown' : valid ? 'valid' : 'invalid'
+
+const CHECK_STATUS_STYLES: Record<CheckStatus, { pill: string; banner: string; dot: string; text: string }> = {
+    valid: {
+        pill: 'bg-[#00E676]/[0.07] border-[#00E676]/20 text-[#00E676]',
+        banner: 'bg-[#00E676]/6 border-[#00E676]/15',
+        dot: 'bg-[#00E676] shadow-[0_0_8px_#00E676]',
+        text: 'text-[#00E676]',
+    },
+    invalid: {
+        pill: 'bg-[#FF3D00]/[0.07] border-[#FF3D00]/20 text-[#FF3D00]',
+        banner: 'bg-[#FF3D00]/6 border-[#FF3D00]/15',
+        dot: 'bg-[#FF3D00] shadow-[0_0_8px_#FF3D00]',
+        text: 'text-[#FF3D00]',
+    },
+    unknown: {
+        pill: 'bg-white/[0.04] border-white/10 text-white/45',
+        banner: 'bg-white/[0.03] border-white/10',
+        dot: 'bg-white/35',
+        text: 'text-white/55',
+    },
+}
+
+const StatusPill = ({ label, status }: { label: string; status: CheckStatus }) => (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10.5px] font-display font-bold uppercase tracking-wider border ${CHECK_STATUS_STYLES[status].pill}`}>
+        <span className={`w-1.5 h-1.5 rounded-full ${CHECK_STATUS_STYLES[status].dot}`} />
         {label}
     </span>
 )
@@ -488,8 +511,11 @@ const QuickSummary = ({ result, plate }: { result: any; plate: string }) => (
         )}
         <div className="flex-1" />
         <div className="flex items-center gap-2 flex-wrap">
-            <StatusPill label={translate.statusInsured} valid={result.insurance.found} />
-            <StatusPill label={translate.statusInspection} valid={result.technicalInspectionValid} />
+            <StatusPill
+                label={translate.statusInsured}
+                status={toCheckStatus(result.insurance.checked ? result.insurance.found : null)}
+            />
+            <StatusPill label={translate.statusInspection} status={toCheckStatus(result.technicalInspectionValid)} />
         </div>
     </div>
 )
@@ -677,7 +703,12 @@ const InsuranceCard = ({ insurance }: { insurance: any }) => (
 // ── Technical Inspection Card ─────────────────────────────────────────────────
 
 const InspectionCard = ({ result }: { result: any }) => {
-    const valid = result.technicalInspectionValid
+    const status = toCheckStatus(result.technicalInspectionValid)
+    const statusLabel = {
+        valid: translate.inspectionValid,
+        invalid: translate.inspectionExpired,
+        unknown: translate.inspectionUnknown,
+    }[status]
     const tiIso = result.technicalInspectionValidUntil
         ? new Date(result.technicalInspectionValidUntil).toISOString().replace(/[-:]|\.\d{3}/g, '')
         : null
@@ -691,14 +722,10 @@ const InspectionCard = ({ result }: { result: any }) => {
 
     return (
         <DataCard icon={Wrench} title={translate.technicalInspection}>
-            <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl mb-4 border ${
-                valid
-                    ? 'bg-[#00E676]/6 border-[#00E676]/15'
-                    : 'bg-[#FF3D00]/6 border-[#FF3D00]/15'
-            }`}>
-                <span className={`w-2 h-2 rounded-full ${valid ? 'bg-[#00E676] shadow-[0_0_8px_#00E676]' : 'bg-[#FF3D00] shadow-[0_0_8px_#FF3D00]'}`} />
-                <span className={`font-display font-bold text-sm ${valid ? 'text-[#00E676]' : 'text-[#FF3D00]'}`}>
-                    {valid ? translate.inspectionValid : translate.inspectionExpired}
+            <div className={`flex items-center gap-2.5 px-4 py-3 rounded-xl mb-4 border ${CHECK_STATUS_STYLES[status].banner}`}>
+                <span className={`w-2 h-2 rounded-full ${CHECK_STATUS_STYLES[status].dot}`} />
+                <span className={`font-display font-bold text-sm ${CHECK_STATUS_STYLES[status].text}`}>
+                    {statusLabel}
                 </span>
             </div>
             <Field label={translate.fieldValidUntil} value={formatDate(result.technicalInspectionValidUntil)} />
