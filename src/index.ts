@@ -6,26 +6,26 @@ import { openapi, fromTypes } from '@elysiajs/openapi'
 import indexHtml from '../public/index.html'
 import { AccidentChecker } from './accident-checker'
 import { findCarImage } from './car-image-finder'
+import { envNumber, envString, envUrl } from './env'
 import { fetchAccidentHistory, fetchInsurance } from './insurance-client'
+import { decodeWithNhtsa } from './nhtsa-vin-decoder'
 import { PlateCache } from './plate-cache'
 import { PlateLookup } from './plate-lookup'
 import { PlateNumber } from './plate-number'
+import { withPlateMeta } from './plate-page'
 import { fetchVehicle } from './regitra-client'
-import { decodeVin } from './vin-decoder'
+import { VinDecoder, decodeWithAutoDev } from './vin-decoder'
 
-const PLATE_CACHE_DIR = Bun.env.PLATE_CACHE_DIR ?? 'cache'
-const PLATE_CACHE_TTL_MS = Number(
-	Bun.env.PLATE_CACHE_TTL_MS ?? 24 * 60 * 60 * 1000
-)
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const SITE_URL = envUrl('SITE_URL', 'https://car.coders.lt')
+const PLATE_CACHE_DIR = envString('PLATE_CACHE_DIR', 'cache')
+const PLATE_CACHE_TTL_MS = envNumber('PLATE_CACHE_TTL_MS', DAY_MS)
 
 // The plate → VIN mapping rarely changes and saves cab.lt queries for uninsured cars
-const VIN_CACHE_TTL_MS = Number(
-	Bun.env.VIN_CACHE_TTL_MS ?? 365 * 24 * 60 * 60 * 1000
-)
+const VIN_CACHE_TTL_MS = envNumber('VIN_CACHE_TTL_MS', 365 * DAY_MS)
 // CAB accident counts cover a sliding 5-year window, so a month is fresh enough
-const ACCIDENT_CACHE_TTL_MS = Number(
-	Bun.env.ACCIDENT_CACHE_TTL_MS ?? 30 * 24 * 60 * 60 * 1000
-)
+const ACCIDENT_CACHE_TTL_MS = envNumber('ACCIDENT_CACHE_TTL_MS', 30 * DAY_MS)
 
 const accidentChecker = new AccidentChecker(
 	new PlateCache(join(PLATE_CACHE_DIR, 'accidents'), ACCIDENT_CACHE_TTL_MS),
@@ -38,6 +38,15 @@ setInterval(
 	30 * 60 * 1000
 )
 
+// A VIN always decodes to the same car, so decoded VINs never expire
+const vinDecoder = new VinDecoder(
+	new PlateCache(
+		join(PLATE_CACHE_DIR, 'vin-decode'),
+		Number.POSITIVE_INFINITY
+	),
+	{ nhtsa: decodeWithNhtsa, autoDev: decodeWithAutoDev }
+)
+
 const plateLookup = new PlateLookup(
 	{
 		results: new PlateCache(PLATE_CACHE_DIR, PLATE_CACHE_TTL_MS),
@@ -47,7 +56,7 @@ const plateLookup = new PlateLookup(
 		fetchInsurance,
 		accidentStatus: (vin) => accidentChecker.status(vin),
 		fetchVehicle,
-		decodeVin,
+		decodeVin: (vin) => vinDecoder.decode(vin),
 		findCarImage
 	}
 )
@@ -119,7 +128,7 @@ const app = new Elysia()
 		'/api/decode-vin',
 		async ({ body }) => {
 			try {
-				return await decodeVin(body.vin)
+				return await vinDecoder.decode(body.vin)
 			} catch (error: any) {
 				return { error: error.message }
 			}
@@ -151,9 +160,33 @@ const app = new Elysia()
 		},
 		{ body: t.Object({ plateNo: t.String() }) }
 	)
+	.get('/', indexHtml)
 	// --- SPA ROUTE: /HUD898 serves the UI, the client reads the plate from the URL ---
-	.get('/:plate', indexHtml)
+	// Plates never looked up successfully get 404 so Google skips them; the page still works for people
+	.get('/:plate', async ({ params }) => {
+		const shell = await fetchAppShell()
+		const plate = PlateNumber.tryParse(params.plate)
+		const vehicle = plate ? await plateLookup.knownVehicle(plate) : null
+		if (!plate || !vehicle) return htmlResponse(shell, 404)
+		return htmlResponse(
+			withPlateMeta(shell, { plate, vehicle, siteUrl: SITE_URL }),
+			200
+		)
+	})
 	.listen(3000)
+
+// Bun bundles the HTML import only for native routes, so read the built page back from `/`
+async function fetchAppShell(): Promise<string> {
+	const response = await fetch(new URL('/', app.server!.url))
+	return response.text()
+}
+
+function htmlResponse(html: string, status: number): Response {
+	return new Response(html, {
+		status,
+		headers: { 'Content-Type': 'text/html;charset=utf-8' }
+	})
+}
 
 console.log(
 	`🚀 Service running at http://${app.server?.hostname}:${app.server?.port}`

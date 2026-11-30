@@ -67,3 +67,37 @@ describe('PlateCache', () => {
 		expect(await cache.get(plate)).toBeNull()
 	})
 })
+
+describe('PlateCache.getIgnoringExpiry', () => {
+	let directory: string
+	let cache: PlateCache
+
+	beforeEach(async () => {
+		directory = await mkdtemp(join(tmpdir(), 'plate-cache-'))
+		cache = new PlateCache(directory, DAY_MS)
+	})
+
+	afterEach(async () => {
+		await rm(directory, { recursive: true, force: true })
+	})
+
+	it('when nothing was cached, returns null', async () => {
+		expect(await cache.getIgnoringExpiry(plate)).toBeNull()
+	})
+
+	it('when the entry is expired, still returns the data', async () => {
+		const cachedAt = new Date(Date.now() - 400 * DAY_MS).toISOString()
+		await Bun.write(
+			join(directory, 'HUD898.json'),
+			JSON.stringify({ cachedAt, data: { vehicleMake: 'AUDI' } })
+		)
+		expect(await cache.getIgnoringExpiry(plate)).toEqual({
+			vehicleMake: 'AUDI'
+		})
+	})
+
+	it('when the cache file is corrupted, returns null', async () => {
+		await Bun.write(join(directory, 'HUD898.json'), 'not-json{{')
+		expect(await cache.getIgnoringExpiry(plate)).toBeNull()
+	})
+})

@@ -2,6 +2,7 @@ import type { AccidentStatus } from './accident-checker'
 import { PolicyNotFoundError } from './insurance-client'
 import type { PlateCache } from './plate-cache'
 import type { PlateNumber } from './plate-number'
+import { modelYearFromVin } from './vin-model-year'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 // Each probe is one more cab.lt query, and CAB allows only 6 per plate per day
@@ -56,6 +57,12 @@ export type VehicleRequest = {
 export type CarImage = {
 	src: string
 	pageUrl: string
+}
+
+export type VehicleIdentity = {
+	make: string
+	model: string | null
+	imageUrl: string | null
 }
 
 export type LookupSources = {
@@ -123,6 +130,20 @@ export class PlateLookup {
 		return known?.vin ?? null
 	}
 
+	/** Make, model and photo from any earlier successful lookup, however old */
+	async knownVehicle(plate: PlateNumber): Promise<VehicleIdentity | null> {
+		const cached = (await this.caches.results.getIgnoringExpiry(
+			plate
+		)) as LookupData | null
+		if (typeof cached?.vehicleMake !== 'string') return null
+		const model = cached.vehicleCommercialName
+		return {
+			make: cached.vehicleMake,
+			model: typeof model === 'string' ? model : null,
+			imageUrl: cached.carImage?.src ?? null
+		}
+	}
+
 	private async fetchFresh(plate: PlateNumber): Promise<LookupData> {
 		const { result: insurance, error: insuranceError } = await this.sources
 			.fetchInsurance(plate)
@@ -181,7 +202,7 @@ export class PlateLookup {
 						: null
 			},
 			vinDecode,
-			carImage: await this.findCarImage(identified, vinDecode),
+			carImage: await this.findCarImage(identified, vinDecode, vin),
 			updatedAt: new Date().toISOString()
 		}
 	}
@@ -273,16 +294,31 @@ export class PlateLookup {
 
 	private async findCarImage(
 		vehicle: Record<string, unknown>,
-		vinDecode: unknown
+		vinDecode: unknown,
+		vin: string
 	): Promise<CarImage | null> {
 		const make = vehicle.vehicleMake
 		if (!make) return null
 
-		const model = vehicle.vehicleCommercialName ?? ''
-		const year = (vinDecode as any)?.vehicle?.year ?? ''
+		const decoded = (vinDecode as any)?.vehicle
+		// The decoder names the model line ("5 Series"), Regitra the trim ("528i xDrive")
+		const model = decoded?.model ?? vehicle.vehicleCommercialName ?? ''
+		const year = decoded?.year ?? this.registeredYear(vehicle, vin) ?? ''
 		return this.sources
 			.findCarImage(String(make), String(model), String(year))
 			.catch(() => null)
+	}
+
+	/** Without a decoded VIN, Regitra dates or the VIN's model-year code pick the generation */
+	private registeredYear(
+		vehicle: Record<string, unknown>,
+		vin: string
+	): number | null {
+		const produced = Number(vehicle.yearProduced)
+		if (produced) return produced
+		const firstReg = String(vehicle.firstRegDate ?? '').match(/^\d{4}/)
+		if (firstReg) return Number(firstReg[0])
+		return modelYearFromVin(vin)
 	}
 
 	private isCacheable(result: LookupData): boolean {

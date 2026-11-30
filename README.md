@@ -12,7 +12,7 @@ Key features:
 - Includes OpenAPI documentation for easy integration
 - Designed for local development and experimentation
 
-Cache settings can be overridden via environment variables: `PLATE_CACHE_DIR` (default `cache`) and `PLATE_CACHE_TTL_MS` (default 24 hours).
+Configuration is done with environment variables, all optional. See [.env.example](.env.example) for the full list and defaults; copy it to `.env` to override them (`cp .env.example .env`).
 
 See the source code in the [src/](src/) directory for implementation details.
 

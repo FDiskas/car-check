@@ -11,7 +11,8 @@ updated: 2026-10-24
 |---|---|---|---|
 | cab.lt (insurance bureau) | src/insurance-client.ts | Plain fetch: GET page → regex `var dropParam = {...}` for WP nonce → POST `wp-admin/admin-ajax.php` `action=handle_get_insurance` | policy, insurer name/logo, **VIN** |
 | eregitra.lt (vehicle registry) | src/regitra-client.ts + src/regitra-worker.ts | Headless Puppeteer+stealth loads page, executes invisible reCAPTCHA v3 (site key in src/config.ts), copies cookies, then Bun `fetch` POST to `clients-self-service-backend/public/vehicle/registration-data` | registration, make/model, technical inspection, civil insurance |
-| api.auto.dev | src/vin-decoder.ts | GET `/vin/<VIN>?apiKey=` — needs `AUTO_DEV_API_KEY`; strips api/links/photos/etc. from response | decoded vehicle incl. `vehicle.year` |
+| api.auto.dev | src/vin-decoder.ts (`decodeWithAutoDev`) | GET `/vin/<VIN>?apiKey=` — needs `AUTO_DEV_API_KEY`; free tier 1000 req/month, 429 → `AutoDevQuotaError`, `VinDecoder` stops calling it until the 1st of next month (UTC, in memory) | decoded vehicle incl. `vehicle.year` |
+| NHTSA vPIC | src/nhtsa-vin-decoder.ts | GET `DecodeVinValues/<VIN>?format=json`, free, no key; mapped to the auto.dev shape (`source: "NHTSA vPIC"`). Useful only for North American-market VINs; EU VINs give make + year only | same fields as auto.dev |
 | Wikipedia API | src/car-image-finder.ts | search (srlimit 5) → `rankCandidates` scoring (model token ×3, make 2, year 2/1) → pageimages thumbnail 1200px | `carImage {src,pageUrl}` |
 
 ### Context & Why

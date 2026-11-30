@@ -20,7 +20,7 @@ Request flow for `GET /api/plate/:plateNo` (the main endpoint the UI uses):
 
 Accident history is on demand. `POST /api/plate/:plateNo/accidents` accepts only plates whose VIN is in the `vins` cache (`PlateLookup.knownVin`), so arbitrary VINs cannot burn the 6/day CAB quota. It goes through `AccidentChecker.check`: cache → CAB → queue on the daily limit. Results are cached 30 days per VIN in `cache/accidents/` and shared by all users.
 
-Other endpoints: `POST /api/fetch-vehicle`, `POST /api/decode-vin`, `POST /api/fetch-insurance`; OpenAPI docs at `/api`. `GET /:plate` serves `public/index.html` (shareable URLs like `/HUD898`); static files via `@elysiajs/static`.
+Other endpoints: `POST /api/fetch-vehicle`, `POST /api/decode-vin`, `POST /api/fetch-insurance`; OpenAPI docs at `/api`. `GET /:plate` serves the SPA shell (shareable URLs like `/HUD898`) — see [plate-page-seo](../decisions/plate-page-seo.md): 200 + per-plate title/description/canonical only if the results cache ever held a vehicle, otherwise 404 with the same HTML. `GET /` serves `public/index.html` (HTML bundle); static files via `@elysiajs/static`.
 
 Frontend: `public/index.tsx` (~780 lines, single file, React 19 + Tailwind v4 + lucide-react), bundled by Bun's HTML import (`import indexHtml from '../public/index.html'`). It imports `PlateNumber` from `../src/` (shared validation). Uses pushState for `/<PLATE>` URLs.
 

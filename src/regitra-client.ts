@@ -1,9 +1,8 @@
+import { envNumber } from './env'
 import type { VehicleRequest } from './plate-lookup'
 
-const MAX_BROWSER_CONCURRENCY = Number(Bun.env.MAX_BROWSER_CONCURRENCY ?? 2)
-const REGITRA_WORKER_TIMEOUT_MS = Number(
-	Bun.env.REGITRA_WORKER_TIMEOUT_MS ?? 90000
-)
+const MAX_BROWSER_CONCURRENCY = envNumber('MAX_BROWSER_CONCURRENCY', 2)
+const REGITRA_WORKER_TIMEOUT_MS = envNumber('REGITRA_WORKER_TIMEOUT_MS', 90000)
 // Time a worker gets after SIGTERM to kill its Chrome before it is SIGKILLed
 const WORKER_KILL_GRACE_MS = 5000
 

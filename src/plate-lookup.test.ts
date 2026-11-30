@@ -481,3 +481,134 @@ describe('PlateLookup.run', () => {
 		})
 	})
 })
+
+describe('PlateLookup.knownVehicle', () => {
+	let directory: string
+	let caches: LookupCaches
+
+	beforeEach(async () => {
+		directory = await mkdtemp(join(tmpdir(), 'plate-lookup-'))
+		caches = {
+			results: new PlateCache(directory, DAY_MS),
+			vins: new PlateCache(join(directory, 'vin'), 365 * DAY_MS)
+		}
+	})
+
+	afterEach(async () => {
+		await rm(directory, { recursive: true, force: true })
+	})
+
+	const writeResultAgedMs = async (ageMs: number, data: unknown) => {
+		const cachedAt = new Date(Date.now() - ageMs).toISOString()
+		await Bun.write(
+			join(directory, 'HUD898.json'),
+			JSON.stringify({ cachedAt, data })
+		)
+	}
+
+	it('when the plate was never looked up, returns null', async () => {
+		const lookup = new PlateLookup(caches, stubSources())
+		expect(await lookup.knownVehicle(plate)).toBeNull()
+	})
+
+	it('returns make, model and photo from the cached result', async () => {
+		const lookup = new PlateLookup(caches, stubSources())
+		await lookup.run(plate)
+		expect(await lookup.knownVehicle(plate)).toEqual({
+			make: 'AUDI',
+			model: 'A4',
+			imageUrl: 'https://wiki.test/a4.jpg'
+		})
+	})
+
+	it('when the cached result is expired, still returns the vehicle', async () => {
+		await writeResultAgedMs(30 * DAY_MS, { vehicleMake: 'BMW' })
+		const lookup = new PlateLookup(caches, stubSources())
+		expect(await lookup.knownVehicle(plate)).toEqual({
+			make: 'BMW',
+			model: null,
+			imageUrl: null
+		})
+	})
+
+	it('when the cached result has no make, returns null', async () => {
+		await writeResultAgedMs(0, { vehicleMake: null })
+		const lookup = new PlateLookup(caches, stubSources())
+		expect(await lookup.knownVehicle(plate)).toBeNull()
+	})
+
+	it('does not query any source', async () => {
+		const sources = stubSources()
+		await new PlateLookup(caches, sources).knownVehicle(plate)
+		expect(sources.calls).toEqual([])
+	})
+})
+
+describe('PlateLookup car image query', () => {
+	let directory: string
+	let caches: LookupCaches
+
+	beforeEach(async () => {
+		directory = await mkdtemp(join(tmpdir(), 'plate-lookup-'))
+		caches = {
+			results: new PlateCache(directory, DAY_MS),
+			vins: new PlateCache(join(directory, 'vin'), 365 * DAY_MS)
+		}
+	})
+
+	afterEach(async () => {
+		await rm(directory, { recursive: true, force: true })
+	})
+
+	const imageQueryFor = async (overrides: Partial<LookupSources>) => {
+		let query: string[] = []
+		const sources = stubSources({
+			...overrides,
+			findCarImage: async (make, model, year) => {
+				query = [make, model, year]
+				return null
+			}
+		})
+		await new PlateLookup(caches, sources).run(plate)
+		return query
+	}
+
+	it('prefers the decoded model line over the Regitra trim name', async () => {
+		const query = await imageQueryFor({
+			decodeVin: async () => ({
+				vehicle: { year: 2010, model: '5 Series' }
+			})
+		})
+		expect(query[1]).toBe('5 Series')
+	})
+
+	it('without a decoded year, uses the Regitra production year', async () => {
+		const query = await imageQueryFor({
+			decodeVin: async () => null,
+			fetchVehicle: async () => ({
+				vehicleMake: 'AUDI',
+				yearProduced: 2009
+			})
+		})
+		expect(query[2]).toBe('2009')
+	})
+
+	it('without a production year, uses the first registration year', async () => {
+		const query = await imageQueryFor({
+			decodeVin: async () => null,
+			fetchVehicle: async () => ({
+				vehicleMake: 'AUDI',
+				firstRegDate: '2012-03-04'
+			})
+		})
+		expect(query[2]).toBe('2012')
+	})
+
+	it('without any registry date, falls back to the VIN model-year code', async () => {
+		const query = await imageQueryFor({
+			decodeVin: async () => null,
+			fetchVehicle: async () => ({ vehicleMake: 'AUDI' })
+		})
+		expect(query[2]).toBe('2011')
+	})
+})

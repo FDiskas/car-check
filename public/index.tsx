@@ -26,31 +26,6 @@ const CAR_IMAGES = [
 
 type WikiCarImage = { src: string; pageUrl: string }
 
-async function fetchCarImage(mark: string, model: string, year: string): Promise<WikiCarImage | null> {
-    const searchQuery = `${year} ${mark} ${model}`
-    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(searchQuery)}&format=json&origin=*`
-    try {
-        const searchRes = await fetch(searchUrl)
-        const searchData = await searchRes.json()
-        const exactTitle = searchData.query?.search?.[0]?.title
-        if (!exactTitle) return null
-
-        const imageUrl = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(exactTitle)}&prop=pageimages&pithumbsize=1200&format=json&origin=*`
-        const imageRes = await fetch(imageUrl)
-        const imageData = await imageRes.json()
-        const pages = imageData.query?.pages
-        if (!pages) return null
-
-        const pageId = Object.keys(pages)[0]
-        const src = pages[pageId]?.thumbnail?.source
-        if (!src) return null
-
-        return { src, pageUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(exactTitle)}` }
-    } catch {
-        return null
-    }
-}
-
 const formatDate = (iso: string | null | undefined) => {
     if (!iso) return '—'
     try {
@@ -982,14 +957,11 @@ const VehicleServiceUI = () => {
 
             setResult(lookup)
 
-            const fetchedImg = await fetchCarImage(
-                lookup.vehicleMake ?? '',
-                lookup.vehicleCommercialName ?? '',
-                lookup.vinDecode?.vehicle?.year ?? '',
-            )
-            if (fetchedImg) {
-                setHeroImg(fetchedImg.src)
-                setWikiImg(fetchedImg)
+            // The server picks the photo of the matching generation
+            const carImage: WikiCarImage | null = lookup.carImage ?? null
+            if (carImage) {
+                setHeroImg(carImage.src)
+                setWikiImg(carImage)
             }
 
             if (!lookup.insurance?.found) {
