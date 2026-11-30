@@ -34,8 +34,8 @@ RUN bun x puppeteer browsers install chrome
 
 COPY . .
 
-# Runs as root: the car-cache volume (/app/cache) already holds files written
-# by root under the previous Railpack image.
+# Runs as root: the car-cache volume (mounted by Dokploy at /data, used via
+# PLATE_CACHE_DIR=/data) already holds files written by root.
 EXPOSE 3000
 
 # Chrome's helpers (crashpad, zygote, renderers) outlive browser.close() and are
