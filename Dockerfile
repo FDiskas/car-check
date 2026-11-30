@@ -1,13 +1,10 @@
-# Bun 1.3.0 core-dumps on `import puppeteer`. Keep in sync with package.json
-# (packageManager and engines.bun).
-FROM oven/bun:1.4.4
-
+# --- Shared with FDiskas/screenshot: keep these lines identical in both repos ---
+# Docker reuses a layer only when every instruction up to it matches, so the
+# base, the Chrome libraries and Chrome itself are stored on the host once.
+FROM oven/bun:1.4.5
 WORKDIR /app
-ENV NODE_ENV=production \
-    PUPPETEER_CACHE_DIR=/app/.cache/puppeteer
-
-# Chrome's runtime libraries, plus tini (see ENTRYPOINT)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+ENV PUPPETEER_CACHE_DIR=/app/.cache/puppeteer
+RUN apt-get update && apt-get install -y \
       ca-certificates fonts-liberation tini \
       libasound2 libatk-bridge2.0-0 libatk1.0-0 libatomic1 libcairo2 libcups2 \
       libdbus-1-3 libdrm2 libexpat1 libfontconfig1 libgbm1 libgdk-pixbuf-2.0-0 \
@@ -16,12 +13,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libxext6 libxfixes3 libxi6 libxkbcommon0 libxrandr2 libxrender1 libxss1 \
       libxtst6 \
   && rm -rf /var/lib/apt/lists/*
+# The Chrome build puppeteer 24.40.0 expects
+RUN bun x @puppeteer/browsers@2.13.0 install chrome@146.0.7680.153 \
+      --path /app/.cache/puppeteer \
+  && rm -rf /root/.bun/install/cache
+# --- End of shared part ---
+
+# Bun version in FROM: keep in sync with package.json (packageManager and
+# engines.bun). Bun 1.3.0 core-dumps on `import puppeteer`.
+ENV NODE_ENV=production
 
 # puppeteer is a devDependency the Regitra worker needs at runtime, so install
-# everything. Chrome is installed explicitly rather than through `prepare`, so
-# this layer and the Chrome layer stay cached until bun.lock changes.
+# everything
 COPY package.json bun.lock bunfig.toml ./
 RUN bun install --frozen-lockfile --ignore-scripts
+# No-op while the Chrome above matches puppeteer; after a puppeteer upgrade it
+# downloads the right build, so lookups keep working even before the shared
+# Chrome version is bumped
 RUN bun x puppeteer browsers install chrome
 
 COPY . .

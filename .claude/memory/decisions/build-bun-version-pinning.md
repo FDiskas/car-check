@@ -18,7 +18,7 @@ Under Nixpacks, prod got Bun 1.3.0, which core-dumps on `import puppeteer`. The 
 
 ### Practical Impact
 
-**Since 2026-11-30, prod builds from the `Dockerfile`** (see [[dokploy-railpack-no-cache]]), and Bun is pinned by `FROM oven/bun:1.4.4`. When the bun version changes, update the Dockerfile `FROM` line, both package.json fields, the devcontainer and the local install. The Railpack notes below are history.
+**Since 2026-11-30, prod builds from the `Dockerfile`** (see [[dokploy-railpack-no-cache]]), and Bun is pinned by `FROM oven/bun:1.4.5` (1.4.4 until 2026-11-30). When the bun version changes, update the Dockerfile `FROM` line, both package.json fields, the devcontainer and the local install. The top of the Dockerfile (FROM, WORKDIR, ENV, apt, pinned Chrome), down to "End of shared part", must stay byte-identical with the FDiskas/screenshot Dockerfile, so the host stores the base, the libraries and Chrome (~350 MB) once. Bump the Bun or Chrome version in both repos together. A mismatch costs disk space, not correctness, because `bun x puppeteer browsers install chrome` after `bun install` downloads the Chrome puppeteer actually needs. The Railpack notes below are history.
 
 Earlier fix: package.json pins `bun@1.4.4` through both `packageManager` and `engines.bun`. Dokploy Build Type also has to be switched to Railpack in the UI by the developer; pinning in package.json has no effect under Nixpacks. In short, the approach is: switch Dokploy Build Type to Railpack and pin bun with `packageManager` or `engines.bun` in package.json. Fallback: a Dockerfile.
 
