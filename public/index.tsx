@@ -22,7 +22,7 @@ const CAR_IMAGES = [
     '/images/maddelena-2.webp',
 ]
 
-const DOMAIN_CONTACT_URL = 'https://www.domreg.lt/paslaugos/whois-contact/?cname=car.coders.lt'
+const DOMAIN_CONTACT_URL = 'https://www.domreg.lt/paslaugos/whois-contact/?cname=coders.lt'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
