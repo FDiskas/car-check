@@ -1,7 +1,0 @@
-{
-  "$schema": "https://schema.railpack.com",
-  "deploy": {
-    "aptPackages": ["...", "tini"],
-    "startCommand": "tini -s -- bun --smol src/index.ts"
-  }
-}

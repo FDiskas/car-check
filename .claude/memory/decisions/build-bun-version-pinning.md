@@ -2,7 +2,7 @@
 name: build-bun-version-pinning
 description: How the Bun version can (and cannot) be pinned in Dokploy builders — Nixpacks ignores engines.bun, Railpack honours it.
 keywords: [nixpacks, railpack, dockerfile, bun-version, engines, packageManager, dokploy, puppeteer, build]
-updated: 2026-10-24
+updated: 2026-11-30
 ---
 
 ### Rule / Fact
@@ -18,7 +18,9 @@ Under Nixpacks, prod got Bun 1.3.0, which core-dumps on `import puppeteer`. The 
 
 ### Practical Impact
 
-Chosen fix: package.json pins `bun@1.4.4` through both `packageManager` and `engines.bun`. When the bun version changes, update both fields, plus the devcontainer and local install. Dokploy Build Type also has to be switched to Railpack in the UI by the developer; pinning in package.json has no effect under Nixpacks. In short, the approach is: switch Dokploy Build Type to Railpack and pin bun with `packageManager` or `engines.bun` in package.json. Fallback: a Dockerfile.
+**Since 2026-11-30, prod builds from the `Dockerfile`** (see [[dokploy-railpack-no-cache]]), and Bun is pinned by `FROM oven/bun:1.4.4`. When the bun version changes, update the Dockerfile `FROM` line, both package.json fields, the devcontainer and the local install. The Railpack notes below are history.
+
+Earlier fix: package.json pins `bun@1.4.4` through both `packageManager` and `engines.bun`. Dokploy Build Type also has to be switched to Railpack in the UI by the developer; pinning in package.json has no effect under Nixpacks. In short, the approach is: switch Dokploy Build Type to Railpack and pin bun with `packageManager` or `engines.bun` in package.json. Fallback: a Dockerfile.
 
 ### Railpack version gotcha
 
