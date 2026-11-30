@@ -22,6 +22,8 @@ const CAR_IMAGES = [
     '/images/maddelena-2.webp',
 ]
 
+const DOMAIN_CONTACT_URL = 'https://www.domreg.lt/paslaugos/whois-contact/?cname=car.coders.lt'
+
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 type WikiCarImage = { src: string; pageUrl: string }
@@ -180,6 +182,28 @@ const Header = ({ language, onLanguageChange }: {
             </div>
         </div>
     </header>
+)
+
+// ── Sale Banner ───────────────────────────────────────────────────────────────
+
+const SaleBanner = () => (
+    <div role="note" className="bg-[#F4D03F] text-black font-body text-[13px] leading-snug">
+        <div className="max-w-7xl mx-auto px-5 sm:px-8 md:px-12 py-2 flex flex-wrap items-center justify-center gap-x-1.5 text-center">
+            <Info className="w-4 h-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            <strong className="font-semibold">{translate.saleBannerTitle}</strong>
+            <span>
+                {translate.saleBannerOffers}{' '}
+                <a
+                    href={DOMAIN_CONTACT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-2 font-semibold hover:no-underline focus-visible:outline-2 focus-visible:outline-black"
+                >
+                    {translate.saleBannerContactLink}
+                </a>
+            </span>
+        </div>
+    </div>
 )
 
 // ── Plate Input ───────────────────────────────────────────────────────────────
@@ -1005,6 +1029,7 @@ const VehicleServiceUI = () => {
     return (
         <div className="min-h-dvh bg-[#0B0C10] text-white">
             <Toast msg={toast} />
+            <SaleBanner />
             <Header language={language} onLanguageChange={changeLanguage} />
 
             <Hero

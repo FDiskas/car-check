@@ -11,7 +11,7 @@ CarApi (package name `car`) is a single Bun process serving both the JSON API an
 
 Request flow for `GET /api/plate/:plateNo` (the main endpoint the UI uses):
 1. `PlateNumber.tryParse` (src/plate-number.ts) normalizes (strip spaces/dashes, uppercase) and validates against LT plate regex → 400 if invalid. `PlateNumber` is a value object; the validated value is also used as the cache file name.
-2. `PlateLookup.run` (src/plate-lookup.ts) checks `caches.results` — a `PlateCache` (src/plate-cache.ts) JSON file `cache/<PLATE>.json` with `{cachedAt, data}`, TTL 24h. `LookupCaches` also holds `vins` (plate → `KnownVin`, 1 year).
+2. `PlateLookup.run` (src/plate-lookup.ts) checks `caches.results` — a `PlateCache` (src/plate-cache.ts) JSON file `cache/<PLATE>.json` with `{cachedAt, data}`, TTL 30 days (was 24h until 2026-11-30). `LookupCaches` also holds `vins` (plate → `KnownVin`, 1 year).
 3. On miss, sequentially/parallel:
    - `fetchInsurance` (cab.lt) FIRST — it yields the VIN. Without a VIN, `resolveVin` uses the remembered VIN. If CAB answered `PolicyNotFoundError` (no policy), it probes policies 90/365/1095 days back. A negative result (`vin: null`) blocks re-probing for 1 day.
    - then in parallel: `fetchVehicle` (eregitra.lt via Puppeteer) + `decodeVin` (api.auto.dev, only if VIN known)

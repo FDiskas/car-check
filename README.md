@@ -7,8 +7,9 @@ Key features:
 - Uses Puppeteer with stealth plugins to automate browser interactions and fetch vehicle data
 - Integrates with public Lithuanian vehicle registration and insurance APIs
 - Exposes a RESTful API using Elysia
-- Aggregate lookup endpoint `GET /api/plate/:plateNo` with a 24h file-based JSON cache (stored in `cache/`, renewed automatically when an expired plate is requested again)
+- Aggregate lookup endpoint `GET /api/plate/:plateNo` with a 30-day file-based JSON cache (stored in `cache/`, renewed automatically when an expired plate is requested again)
 - Shareable plate URLs — opening `http://localhost:3000/HUD898` loads the UI and shows results for that plate
+- `/sitemap.xml` lists every plate page that has vehicle data (from the result cache); `/robots.txt` points crawlers to it
 - Includes OpenAPI documentation for easy integration
 - Designed for local development and experimentation
 

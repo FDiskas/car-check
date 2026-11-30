@@ -404,5 +404,17 @@
   "footerSourceCode": {
     "en": "Source code on GitHub",
     "lt": "Išeities kodas GitHub'e"
+  },
+  "saleBannerTitle": {
+    "en": "This project is for sale.",
+    "lt": "Projektas parduodamas."
+  },
+  "saleBannerOffers": {
+    "en": "For offers, contact the owner:",
+    "lt": "Dėl pasiūlymų kreipkitės:"
+  },
+  "saleBannerContactLink": {
+    "en": "contacts in the domain registry",
+    "lt": "kontaktai domenų registre"
   }
 }

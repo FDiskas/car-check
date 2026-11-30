@@ -1,7 +1,11 @@
+import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
 // Plate numbers and VINs, both validated alphanumeric — safe as file names
 export type CacheKey = { toString(): string }
+
+const SAFE_KEY_PATTERN = /^[A-Z0-9]+$/
+const ENTRY_EXTENSION = '.json'
 
 type CacheEntry = {
 	cachedAt: string
@@ -23,6 +27,15 @@ export class PlateCache {
 	/** Data of any age, for callers that only need to know it once existed */
 	async getIgnoringExpiry(key: CacheKey): Promise<unknown | null> {
 		return (await this.read(key))?.data ?? null
+	}
+
+	/** Keys of every stored entry, expired ones included */
+	async keys(): Promise<string[]> {
+		const names = await this.fileNames()
+		return names
+			.filter((name) => name.endsWith(ENTRY_EXTENSION))
+			.map((name) => name.slice(0, -ENTRY_EXTENSION.length))
+			.filter((key) => SAFE_KEY_PATTERN.test(key))
 	}
 
 	async set(key: CacheKey, data: unknown): Promise<void> {
@@ -50,10 +63,20 @@ export class PlateCache {
 		return ageMs >= this.timeToLiveMs
 	}
 
+	private async fileNames(): Promise<string[]> {
+		try {
+			return await readdir(this.directory)
+		} catch (error: any) {
+			// Nothing has been written yet
+			if (error?.code === 'ENOENT') return []
+			throw error
+		}
+	}
+
 	private filePath(key: CacheKey): string {
 		const name = key.toString()
-		if (!/^[A-Z0-9]+$/.test(name))
+		if (!SAFE_KEY_PATTERN.test(name))
 			throw new Error(`Unsafe cache key: ${name}`)
-		return join(this.directory, `${name}.json`)
+		return join(this.directory, `${name}${ENTRY_EXTENSION}`)
 	}
 }

@@ -14,6 +14,7 @@ CarApi — Bun + Elysia API and React SPA for Lithuanian vehicle lookup by plate
 - [configuration](project/configuration.md) — Environment variables and defaults. tags: env
 - [frontend-i18n](project/frontend-i18n.md) — EN/LT translations (vertimai tool format), language switcher, plural caveat. tags: i18n, frontend
 - [deployment-server](project/deployment-server.md) — die.lt server via ssh root@, Dokploy-managed. tags: deploy, ssh
+- [for-sale-banner](project/for-sale-banner.md) — Project is for sale; bilingual banner links to domreg.lt WHOIS contact. tags: business, frontend
 
 ## gotchas/ ([Topic Index](gotchas/INDEX.md))
 

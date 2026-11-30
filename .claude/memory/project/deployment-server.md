@@ -2,7 +2,7 @@
 name: deployment-server
 description: die.lt hosting server — SSH as root, apps run as Dokploy-managed Docker Swarm services behind Traefik.
 keywords: [deploy, server, die.lt, ssh, dokploy, docker, swarm, traefik, crowdsec]
-updated: 2026-10-24
+updated: 2026-11-30
 ---
 
 ### Rule / Fact
@@ -24,3 +24,5 @@ The developer hosts their side projects on this one box through Dokploy, so depl
 - Use `root@` for every SSH command.
 - Do not restart or remove other `vibe-*`, `dokploy-*`, traefik or crowdsec containers.
 - CrowdSec/firewall blocks SSH after a burst of connections: about 5 quick `ssh` calls in a few minutes got the dev IP's port 22 timing out while HTTPS kept working. Batch everything into as few SSH sessions as possible, and do not guess usernames.
+
+- Volume (seen in Dokploy UI 2026-11-30): type VOLUME, name `car-cache`, mount path `/data`. The app writes its cache to `PLATE_CACHE_DIR` (default `cache` relative to `/app`, i.e. `/app/cache`), so the volume only persists data when Dokploy env has `PLATE_CACHE_DIR=/data`. Without it every redeploy wiped the plate/VIN cache (seen as `/HUD898` → 404 while `/KHH214` → 200).

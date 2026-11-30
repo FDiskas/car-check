@@ -2,7 +2,7 @@
 name: configuration
 description: Environment variables that configure CarApi.
 keywords: [env, config, cache, ttl, concurrency, timeout, api-key]
-updated: 2026-10-24
+updated: 2026-11-30
 ---
 
 ### Rule / Fact
@@ -11,7 +11,7 @@ updated: 2026-10-24
 |---|---|---|
 | `SITE_URL` | `https://car.coders.lt` | src/index.ts (canonical links on plate pages) |
 | `PLATE_CACHE_DIR` | `cache` | src/index.ts |
-| `PLATE_CACHE_TTL_MS` | 86400000 (24h) | src/index.ts (whole result per plate) |
+| `PLATE_CACHE_TTL_MS` | 2592000000 (30 days) | src/index.ts (whole result per plate) |
 | `VIN_CACHE_TTL_MS` | 365 days | src/index.ts (`<dir>/vin/<PLATE>.json`) |
 | `ACCIDENT_CACHE_TTL_MS` | 30 days | src/index.ts (`<dir>/accidents/<VIN>.json`) |
 | — | never expires | src/index.ts (`<dir>/vin-decode/<VIN>.json`, decoded VIN data) |
@@ -27,3 +27,5 @@ Env vars are read through src/env.ts (`envString` / `envNumber` / `envUrl`): emp
 ### Practical Impact
 
 Without `AUTO_DEV_API_KEY` lookups still work but `vinDecode` is null and the car image search loses the year hint.
+
+`PLATE_CACHE_TTL_MS` default raised from 24h to 30 days on 2026-11-30 at the developer's request: every fresh lookup costs one of CAB's 6/day/plate queries plus a Puppeteer run, and the 24h TTL let repeated KNS754 views exhaust the quota. Trade-off: insurance/inspection status shown may be up to a month old (the UI does not show the data age). A `PLATE_CACHE_TTL_MS` set in Dokploy env overrides this default.

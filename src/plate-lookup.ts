@@ -1,7 +1,7 @@
 import type { AccidentStatus } from './accident-checker'
 import { PolicyNotFoundError } from './insurance-client'
 import type { PlateCache } from './plate-cache'
-import type { PlateNumber } from './plate-number'
+import { PlateNumber } from './plate-number'
 import { modelYearFromVin } from './vin-model-year'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -59,10 +59,22 @@ export type CarImage = {
 	pageUrl: string
 }
 
+/** VIN decoders give the model year, which runs ahead of the production year */
+export type CarYear = {
+	year: number
+	kind: 'model' | 'production'
+}
+
 export type VehicleIdentity = {
 	make: string
 	model: string | null
 	imageUrl: string | null
+}
+
+/** A plate whose page shows a vehicle */
+export type KnownPlate = {
+	plate: PlateNumber
+	updatedAt: string | null
 }
 
 export type LookupSources = {
@@ -74,7 +86,7 @@ export type LookupSources = {
 	findCarImage(
 		make: string,
 		model: string,
-		year: string
+		year: CarYear | null
 	): Promise<CarImage | null>
 }
 
@@ -132,16 +144,38 @@ export class PlateLookup {
 
 	/** Make, model and photo from any earlier successful lookup, however old */
 	async knownVehicle(plate: PlateNumber): Promise<VehicleIdentity | null> {
-		const cached = (await this.caches.results.getIgnoringExpiry(
-			plate
-		)) as LookupData | null
-		if (typeof cached?.vehicleMake !== 'string') return null
+		const cached = await this.resultWithVehicle(plate)
+		if (!cached) return null
 		const model = cached.vehicleCommercialName
 		return {
 			make: cached.vehicleMake,
 			model: typeof model === 'string' ? model : null,
 			imageUrl: cached.carImage?.src ?? null
 		}
+	}
+
+	/** Every plate `knownVehicle` recognises, without querying any source */
+	async knownPlates(): Promise<KnownPlate[]> {
+		const keys = await this.caches.results.keys()
+		const plates = await Promise.all(keys.map((key) => this.knownPlate(key)))
+		return plates.filter((known) => known !== null)
+	}
+
+	private async knownPlate(key: string): Promise<KnownPlate | null> {
+		const plate = PlateNumber.tryParse(key)
+		const cached = plate ? await this.resultWithVehicle(plate) : null
+		if (!plate || !cached) return null
+		return { plate, updatedAt: cached.updatedAt ?? null }
+	}
+
+	private async resultWithVehicle(
+		plate: PlateNumber
+	): Promise<(LookupData & { vehicleMake: string }) | null> {
+		const cached = (await this.caches.results.getIgnoringExpiry(
+			plate
+		)) as LookupData | null
+		if (typeof cached?.vehicleMake !== 'string') return null
+		return cached as LookupData & { vehicleMake: string }
 	}
 
 	private async fetchFresh(plate: PlateNumber): Promise<LookupData> {
@@ -303,22 +337,26 @@ export class PlateLookup {
 		const decoded = (vinDecode as any)?.vehicle
 		// The decoder names the model line ("5 Series"), Regitra the trim ("528i xDrive")
 		const model = decoded?.model ?? vehicle.vehicleCommercialName ?? ''
-		const year = decoded?.year ?? this.registeredYear(vehicle, vin) ?? ''
+		const decodedYear = Number(decoded?.year)
+		const year: CarYear | null = decodedYear
+			? { year: decodedYear, kind: 'model' }
+			: this.undecodedYear(vehicle, vin)
 		return this.sources
-			.findCarImage(String(make), String(model), String(year))
+			.findCarImage(String(make), String(model), year)
 			.catch(() => null)
 	}
 
 	/** Without a decoded VIN, Regitra dates or the VIN's model-year code pick the generation */
-	private registeredYear(
+	private undecodedYear(
 		vehicle: Record<string, unknown>,
 		vin: string
-	): number | null {
+	): CarYear | null {
 		const produced = Number(vehicle.yearProduced)
-		if (produced) return produced
+		if (produced) return { year: produced, kind: 'production' }
 		const firstReg = String(vehicle.firstRegDate ?? '').match(/^\d{4}/)
-		if (firstReg) return Number(firstReg[0])
-		return modelYearFromVin(vin)
+		if (firstReg) return { year: Number(firstReg[0]), kind: 'production' }
+		const modelYear = modelYearFromVin(vin)
+		return modelYear ? { year: modelYear, kind: 'model' } : null
 	}
 
 	private isCacheable(result: LookupData): boolean {

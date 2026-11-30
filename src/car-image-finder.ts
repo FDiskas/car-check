@@ -1,4 +1,4 @@
-import type { CarImage } from './plate-lookup'
+import type { CarImage, CarYear } from './plate-lookup'
 
 import { version } from '../package.json'
 
@@ -11,7 +11,28 @@ const SEARCH_LIMIT = 10
 // Each candidate costs one infobox request
 const MAX_GENERATION_CANDIDATES = 5
 const YEAR_PATTERN = /\b(?:19|20)\d{2}\b/
-const YEARS_PATTERN = new RegExp(YEAR_PATTERN.source, 'g')
+// "2003", "June 2001", "July 5, 2003", "October&nbsp;2013"
+const DATE_PATTERN =
+	/(?:\b([a-z]{3,9})\.?(?:\s|&nbsp;)+(?:\d{1,2},?\s+)?)?\b((?:19|20)\d{2})\b/gi
+const MONTH_NAMES = [
+	'january',
+	'february',
+	'march',
+	'april',
+	'may',
+	'june',
+	'july',
+	'august',
+	'september',
+	'october',
+	'november',
+	'december'
+]
+const MONTHS_PER_YEAR = 12
+const MIN_MONTH_ABBREVIATION = 3
+// Model year Y goes on sale in the summer of Y-1, e.g. a 2010 BMW 528i is an E60 built in 2009
+const MODEL_YEAR_LEAD_YEARS = 0.5
+const SAME_OVERLAP_TOLERANCE_YEARS = 1 / 365
 
 export type PageCandidate = {
 	title: string
@@ -24,6 +45,7 @@ type SearchQuery = {
 	year: string
 }
 
+/** Decimal years, end exclusive: all of 2010 is { from: 2010, to: 2011 } */
 export type YearRange = {
 	from: number
 	to: number
@@ -81,7 +103,17 @@ const isAboutModel = (
 	)
 }
 
-/** Years in the automobile infobox `production` field, e.g. "1998–2004" */
+const monthIndex = (word: string | undefined): number | null => {
+	const name = word?.toLowerCase() ?? ''
+	if (name.length < MIN_MONTH_ABBREVIATION) return null
+	const index = MONTH_NAMES.findIndex((month) => month.startsWith(name))
+	return index < 0 ? null : index
+}
+
+/**
+ * Production period in the automobile infobox, e.g. "1998–2004" or
+ * "September 2009–2016". A year without a month counts as the whole year.
+ */
 export const parseProductionYears = (
 	wikitext: string,
 	currentYear: number
@@ -94,33 +126,58 @@ export const parseProductionYears = (
 		.find((entry) => YEAR_PATTERN.test(entry))
 	if (!primary) return null
 
-	const years = [...primary.matchAll(YEARS_PATTERN)].map(Number)
-	if (/present/i.test(primary)) years.push(currentYear)
-	return { from: Math.min(...years), to: Math.max(...years) }
+	const dates = [...primary.matchAll(DATE_PATTERN)].map(
+		([, word, year]) => ({ year: Number(year), month: monthIndex(word) })
+	)
+	const starts = dates.map(
+		({ year, month }) => year + (month ?? 0) / MONTHS_PER_YEAR
+	)
+	const ends = dates.map(({ year, month }) =>
+		month === null ? year + 1 : year + (month + 1) / MONTHS_PER_YEAR
+	)
+	if (/present/i.test(primary)) ends.push(currentYear + 1)
+	return { from: Math.min(...starts), to: Math.max(...ends) }
 }
 
+/** When a car of this year left the factory */
+export const buildPeriod = ({ year, kind }: CarYear): YearRange => {
+	const lead = kind === 'model' ? MODEL_YEAR_LEAD_YEARS : 0
+	return { from: year - lead, to: year + 1 - lead }
+}
+
+const overlap = (a: YearRange, b: YearRange): number =>
+	Math.min(a.to, b.to) - Math.max(a.from, b.from)
+
+const span = (range: YearRange): number => range.to - range.from
+
 /**
- * The model's main article covers every generation, so among the articles
- * whose production years include the car's year the narrowest one wins.
+ * The generation whose production overlaps most of the car's build period.
+ * Around a model change both generations may cover the year, so overlap
+ * decides; on a tie the narrowest wins, as the model's main article covers
+ * every generation.
  */
 export const pickGeneration = (
 	candidates: DatedCandidate[],
-	year: number
+	built: YearRange
 ): DatedCandidate | null => {
-	const span = (range: YearRange) => range.to - range.from
-	const covering = candidates.filter(
-		(candidate) =>
-			candidate.production &&
-			candidate.production.from <= year &&
-			year <= candidate.production.to
-	)
-	return covering.reduce<DatedCandidate | null>(
-		(best, candidate) =>
-			!best || span(candidate.production!) < span(best.production!)
-				? candidate
-				: best,
-		null
-	)
+	const fitsBetter = (candidate: YearRange, best: YearRange): boolean => {
+		const difference = overlap(candidate, built) - overlap(best, built)
+		if (Math.abs(difference) > SAME_OVERLAP_TOLERANCE_YEARS)
+			return difference > 0
+		return span(candidate) < span(best)
+	}
+	return candidates
+		.filter(
+			(candidate) =>
+				candidate.production && overlap(candidate.production, built) > 0
+		)
+		.reduce<DatedCandidate | null>(
+			(best, candidate) =>
+				!best || fitsBetter(candidate.production!, best.production!)
+					? candidate
+					: best,
+			null
+		)
 }
 
 const searchPages = async (term: string): Promise<PageCandidate[]> => {
@@ -151,9 +208,9 @@ const fetchProductionYears = async (
 
 const withMatchingGenerationFirst = async (
 	ranked: PageCandidate[],
-	query: SearchQuery
+	query: SearchQuery,
+	year: CarYear | null
 ): Promise<PageCandidate[]> => {
-	const year = Number(query.year)
 	if (!year) return ranked
 
 	const dated = await Promise.all(
@@ -167,7 +224,7 @@ const withMatchingGenerationFirst = async (
 				)
 			}))
 	)
-	const generation = pickGeneration(dated, year)
+	const generation = pickGeneration(dated, buildPeriod(year))
 	if (!generation) return ranked
 	return [
 		generation,
@@ -191,14 +248,14 @@ const fetchPageThumbnail = async (title: string): Promise<string | null> => {
 export const findCarImage = async (
 	make: string,
 	model: string,
-	year: string
+	year: CarYear | null
 ): Promise<CarImage | null> => {
 	if (!make.trim()) return null
 
-	const query = { make, model, year }
-	const term = [year, make, model].filter(Boolean).join(' ')
+	const query = { make, model, year: year ? String(year.year) : '' }
+	const term = [query.year, make, model].filter(Boolean).join(' ')
 	const ranked = rankCandidates(await searchPages(term), query)
-	const ordered = await withMatchingGenerationFirst(ranked, query)
+	const ordered = await withMatchingGenerationFirst(ranked, query, year)
 
 	for (const candidate of ordered) {
 		const src = await fetchPageThumbnail(candidate.title)

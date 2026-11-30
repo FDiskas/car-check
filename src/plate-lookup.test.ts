@@ -103,7 +103,7 @@ describe('PlateLookup.run', () => {
 
 		await new PlateLookup(caches, sources).run(plate)
 
-		expect(received).toEqual(['AUDI', 'A4', '2018'])
+		expect(received).toEqual(['AUDI', 'A4', { year: 2018, kind: 'model' }])
 	})
 
 	it('when the vehicle has no make, skips the car image search', async () => {
@@ -544,6 +544,61 @@ describe('PlateLookup.knownVehicle', () => {
 	})
 })
 
+describe('PlateLookup.knownPlates', () => {
+	let directory: string
+	let caches: LookupCaches
+
+	beforeEach(async () => {
+		directory = await mkdtemp(join(tmpdir(), 'plate-lookup-'))
+		caches = {
+			results: new PlateCache(directory, DAY_MS),
+			vins: new PlateCache(join(directory, 'vin'), 365 * DAY_MS)
+		}
+	})
+
+	afterEach(async () => {
+		await rm(directory, { recursive: true, force: true })
+	})
+
+	const knownPlateNames = async () => {
+		const known = await new PlateLookup(caches, stubSources()).knownPlates()
+		return known.map(({ plate }) => plate.toString())
+	}
+
+	it('when nothing was looked up, returns no plates', async () => {
+		expect(await knownPlateNames()).toEqual([])
+	})
+
+	it('returns plates whose cached result names a vehicle', async () => {
+		await caches.results.set(plate, { vehicleMake: 'BMW' })
+		expect(await knownPlateNames()).toEqual(['HUD898'])
+	})
+
+	it('skips plates whose cached result has no vehicle', async () => {
+		await caches.results.set(plate, { vehicleMake: null })
+		expect(await knownPlateNames()).toEqual([])
+	})
+
+	it('returns the update time of the cached result', async () => {
+		await caches.results.set(plate, {
+			vehicleMake: 'BMW',
+			updatedAt: '2026-11-30T02:44:18.573Z'
+		})
+		const [known] = await new PlateLookup(
+			caches,
+			stubSources()
+		).knownPlates()
+		expect(known!.updatedAt).toBe('2026-11-30T02:44:18.573Z')
+	})
+
+	it('does not query any source', async () => {
+		await caches.results.set(plate, { vehicleMake: 'BMW' })
+		const sources = stubSources()
+		await new PlateLookup(caches, sources).knownPlates()
+		expect(sources.calls).toEqual([])
+	})
+})
+
 describe('PlateLookup car image query', () => {
 	let directory: string
 	let caches: LookupCaches
@@ -561,7 +616,7 @@ describe('PlateLookup car image query', () => {
 	})
 
 	const imageQueryFor = async (overrides: Partial<LookupSources>) => {
-		let query: string[] = []
+		let query: unknown[] = []
 		const sources = stubSources({
 			...overrides,
 			findCarImage: async (make, model, year) => {
@@ -590,7 +645,7 @@ describe('PlateLookup car image query', () => {
 				yearProduced: 2009
 			})
 		})
-		expect(query[2]).toBe('2009')
+		expect(query[2]).toEqual({ year: 2009, kind: 'production' })
 	})
 
 	it('without a production year, uses the first registration year', async () => {
@@ -601,7 +656,7 @@ describe('PlateLookup car image query', () => {
 				firstRegDate: '2012-03-04'
 			})
 		})
-		expect(query[2]).toBe('2012')
+		expect(query[2]).toEqual({ year: 2012, kind: 'production' })
 	})
 
 	it('without any registry date, falls back to the VIN model-year code', async () => {
@@ -609,6 +664,6 @@ describe('PlateLookup car image query', () => {
 			decodeVin: async () => null,
 			fetchVehicle: async () => ({ vehicleMake: 'AUDI' })
 		})
-		expect(query[2]).toBe('2011')
+		expect(query[2]).toEqual({ year: 2011, kind: 'model' })
 	})
 })

@@ -34,6 +34,28 @@ describe('PlateCache', () => {
 		expect(await cache.get(plate)).toBeNull()
 	})
 
+	it('keys lists the stored keys', async () => {
+		await cache.set(plate, {})
+		await cache.set(PlateNumber.tryParse('KNS754')!, {})
+		expect((await cache.keys()).sort()).toEqual(['HUD898', 'KNS754'])
+	})
+
+	it('keys includes expired entries', async () => {
+		await writeEntryAgedMs(400 * DAY_MS, {})
+		expect(await cache.keys()).toEqual(['HUD898'])
+	})
+
+	it('keys skips files and folders that are not cache entries', async () => {
+		await Bun.write(join(directory, 'accident-queue.json'), '[]')
+		await Bun.write(join(directory, 'vin', 'HUD898.json'), '{}')
+		expect(await cache.keys()).toEqual([])
+	})
+
+	it('when the cache folder does not exist yet, keys is empty', async () => {
+		const missing = new PlateCache(join(directory, 'missing'), DAY_MS)
+		expect(await missing.keys()).toEqual([])
+	})
+
 	it('when set then get, returns the stored data', async () => {
 		await cache.set(plate, { vehicleMake: 'AUDI' })
 		expect(await cache.get(plate)).toEqual({ vehicleMake: 'AUDI' })

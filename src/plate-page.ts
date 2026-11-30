@@ -1,3 +1,4 @@
+import { escapeMarkup as escapeHtml } from './escape-markup'
 import type { VehicleIdentity } from './plate-lookup'
 import type { PlateNumber } from './plate-number'
 
@@ -6,17 +7,6 @@ export type PlatePageMeta = {
 	vehicle: VehicleIdentity
 	siteUrl: string
 }
-
-const HTML_ESCAPES: Record<string, string> = {
-	'&': '&amp;',
-	'<': '&lt;',
-	'>': '&gt;',
-	'"': '&quot;',
-	"'": '&#39;'
-}
-
-const escapeHtml = (text: string): string =>
-	text.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]!)
 
 /**
  * Every plate URL serves the same SPA shell, so without a per-plate title and

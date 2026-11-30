@@ -14,13 +14,15 @@ import { PlateLookup } from './plate-lookup'
 import { PlateNumber } from './plate-number'
 import { withPlateMeta } from './plate-page'
 import { fetchVehicle } from './regitra-client'
+import { robotsTxt, sitemapXml } from './sitemap'
 import { VinDecoder, decodeWithAutoDev } from './vin-decoder'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const SITE_URL = envUrl('SITE_URL', 'https://car.coders.lt')
 const PLATE_CACHE_DIR = envString('PLATE_CACHE_DIR', 'cache')
-const PLATE_CACHE_TTL_MS = envNumber('PLATE_CACHE_TTL_MS', DAY_MS)
+// Every fresh lookup costs one of CAB's 6 daily queries per plate and a headless Chrome run
+const PLATE_CACHE_TTL_MS = envNumber('PLATE_CACHE_TTL_MS', 30 * DAY_MS)
 
 // The plate → VIN mapping rarely changes and saves cab.lt queries for uninsured cars
 const VIN_CACHE_TTL_MS = envNumber('VIN_CACHE_TTL_MS', 365 * DAY_MS)
@@ -78,7 +80,7 @@ const app = new Elysia()
 			}
 		})
 	)
-	// --- AGGREGATE PLATE LOOKUP (file-cached for 24h, renewed on request) ---
+	// --- AGGREGATE PLATE LOOKUP (file-cached for PLATE_CACHE_TTL_MS, renewed on request) ---
 	.get(
 		'/api/plate/:plateNo',
 		async ({ params, set }) => {
@@ -161,6 +163,16 @@ const app = new Elysia()
 		{ body: t.Object({ plateNo: t.String() }) }
 	)
 	.get('/', indexHtml)
+	.get('/robots.txt', () =>
+		textResponse(robotsTxt(SITE_URL), 'text/plain;charset=utf-8')
+	)
+	// Same plates as the /:plate pages that answer 200
+	.get('/sitemap.xml', async () =>
+		textResponse(
+			sitemapXml(await plateLookup.knownPlates(), SITE_URL),
+			'application/xml;charset=utf-8'
+		)
+	)
 	// --- SPA ROUTE: /HUD898 serves the UI, the client reads the plate from the URL ---
 	// Plates never looked up successfully get 404 so Google skips them; the page still works for people
 	.get('/:plate', async ({ params }) => {
@@ -182,9 +194,17 @@ async function fetchAppShell(): Promise<string> {
 }
 
 function htmlResponse(html: string, status: number): Response {
-	return new Response(html, {
+	return textResponse(html, 'text/html;charset=utf-8', status)
+}
+
+function textResponse(
+	body: string,
+	contentType: string,
+	status = 200
+): Response {
+	return new Response(body, {
 		status,
-		headers: { 'Content-Type': 'text/html;charset=utf-8' }
+		headers: { 'Content-Type': contentType }
 	})
 }
 

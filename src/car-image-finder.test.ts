@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
+	buildPeriod,
 	parseProductionYears,
 	pickGeneration,
 	rankCandidates
@@ -65,10 +66,10 @@ describe('parseProductionYears', () => {
 	const infobox = (production: string) =>
 		`{{Infobox automobile\n| name = Car\n| production = ${production}\n| assembly = Japan\n}}`
 
-	it('reads a simple range', () => {
+	it('reads a simple range, including the whole last year', () => {
 		expect(parseProductionYears(infobox('1998–2004'), 2026)).toEqual({
 			from: 1998,
-			to: 2004
+			to: 2005
 		})
 	})
 
@@ -78,7 +79,7 @@ describe('parseProductionYears', () => {
 				infobox('2008–2013<br>2011–2016 (cabriolet)'),
 				2026
 			)
-		).toEqual({ from: 2008, to: 2013 })
+		).toEqual({ from: 2008, to: 2014 })
 	})
 
 	it('reads the first item of a list template', () => {
@@ -87,20 +88,50 @@ describe('parseProductionYears', () => {
 				infobox('{{ubl|2003–2009|2005–2010 (USA)}}'),
 				2026
 			)
-		).toEqual({ from: 2003, to: 2009 })
+		).toEqual({ from: 2003, to: 2010 })
 	})
 
-	it('treats "present" as the current year', () => {
+	it('treats "present" as the whole current year', () => {
 		expect(parseProductionYears(infobox('2019–present'), 2026)).toEqual({
 			from: 2019,
-			to: 2026
+			to: 2027
 		})
 	})
 
 	it('reads a single production year', () => {
-		expect(parseProductionYears(infobox('June 2001'), 2026)).toEqual({
+		expect(parseProductionYears(infobox('2001'), 2026)).toEqual({
 			from: 2001,
-			to: 2001
+			to: 2002
+		})
+	})
+
+	it('starts a range at the beginning of its start month', () => {
+		const range = parseProductionYears(infobox('September 2009–2016'), 2026)
+		expect(range!.from).toBeCloseTo(2009 + 8 / 12)
+	})
+
+	it('ends a range at the end of its end month', () => {
+		const range = parseProductionYears(
+			infobox('December 2004 – October&nbsp;2013'),
+			2026
+		)
+		expect(range!.to).toBeCloseTo(2013 + 10 / 12)
+	})
+
+	it('reads a month written before a day of the month', () => {
+		const range = parseProductionYears(infobox('July 5, 2003 – 2010'), 2026)
+		expect(range).toEqual({ from: 2003.5, to: 2011 })
+	})
+
+	it('reads abbreviated month names', () => {
+		const range = parseProductionYears(infobox('Sept. 2009–2016'), 2026)
+		expect(range!.from).toBeCloseTo(2009 + 8 / 12)
+	})
+
+	it('ignores words before a year that are not months', () => {
+		expect(parseProductionYears(infobox('since 2003'), 2026)).toEqual({
+			from: 2003,
+			to: 2004
 		})
 	})
 
@@ -113,20 +144,38 @@ describe('parseProductionYears', () => {
 	})
 })
 
+describe('buildPeriod', () => {
+	it('covers the whole calendar year for a production year', () => {
+		expect(buildPeriod({ year: 2010, kind: 'production' })).toEqual({
+			from: 2010,
+			to: 2011
+		})
+	})
+
+	it('starts a model year in the middle of the previous year', () => {
+		expect(buildPeriod({ year: 2010, kind: 'model' })).toEqual({
+			from: 2009.5,
+			to: 2010.5
+		})
+	})
+})
+
 describe('pickGeneration', () => {
 	const dated = (title: string, from: number, to: number) => ({
 		title,
 		snippet: '',
 		production: { from, to }
 	})
+	const builtIn = (year: number) => buildPeriod({ year, kind: 'production' })
+	const modelYear = (year: number) => buildPeriod({ year, kind: 'model' })
 
 	it('picks the narrowest article covering the year', () => {
 		const picked = pickGeneration(
 			[
-				dated('Subaru Legacy', 1989, 2025),
-				dated('Subaru Legacy (third generation)', 1998, 2004)
+				dated('Subaru Legacy', 1989, 2026),
+				dated('Subaru Legacy (third generation)', 1998, 2005)
 			],
-			2002
+			builtIn(2002)
 		)
 		expect(picked!.title).toBe('Subaru Legacy (third generation)')
 	})
@@ -134,31 +183,58 @@ describe('pickGeneration', () => {
 	it('ignores generations that do not cover the year', () => {
 		const picked = pickGeneration(
 			[
-				dated('Subaru Legacy', 1989, 2025),
-				dated('Subaru Legacy (fourth generation)', 2003, 2009)
+				dated('Subaru Legacy', 1989, 2026),
+				dated('Subaru Legacy (fourth generation)', 2003, 2010)
 			],
-			2002
+			builtIn(2002)
 		)
 		expect(picked!.title).toBe('Subaru Legacy')
 	})
 
-	it('includes both boundary years', () => {
-		const generation = dated('Volkswagen Golf Mk7', 2012, 2020)
-		expect(pickGeneration([generation], 2012)).toBe(generation)
-		expect(pickGeneration([generation], 2020)).toBe(generation)
+	it('includes the first production year', () => {
+		const generation = dated('Volkswagen Golf Mk7', 2012, 2021)
+		expect(pickGeneration([generation], builtIn(2012))).toBe(generation)
+	})
+
+	it('includes the last production year', () => {
+		const generation = dated('Volkswagen Golf Mk7', 2012, 2021)
+		expect(pickGeneration([generation], builtIn(2020))).toBe(generation)
+	})
+
+	it('at a model change, picks the generation that built most of the model year', () => {
+		const picked = pickGeneration(
+			[
+				dated('BMW 5 Series (F10)', 2009 + 8 / 12, 2017),
+				dated('BMW 5 Series (E60)', 2003.5, 2011),
+				dated('BMW 5 Series', 1972, 2027)
+			],
+			modelYear(2010)
+		)
+		expect(picked!.title).toBe('BMW 5 Series (E60)')
+	})
+
+	it('picks the new generation for the first model year it alone was built in', () => {
+		const picked = pickGeneration(
+			[
+				dated('BMW 5 Series (E60)', 2003.5, 2011),
+				dated('BMW 5 Series (F10)', 2009 + 8 / 12, 2017)
+			],
+			modelYear(2011)
+		)
+		expect(picked!.title).toBe('BMW 5 Series (F10)')
 	})
 
 	it('skips candidates without known production years', () => {
 		const picked = pickGeneration(
 			[{ title: 'Audi A4 (B9)', snippet: '', production: null }],
-			2018
+			builtIn(2018)
 		)
 		expect(picked).toBeNull()
 	})
 
 	it('when nothing covers the year, returns null', () => {
 		expect(
-			pickGeneration([dated('Audi A4 (B5)', 1994, 2001)], 2018)
+			pickGeneration([dated('Audi A4 (B5)', 1994, 2002)], builtIn(2018))
 		).toBeNull()
 	})
 })

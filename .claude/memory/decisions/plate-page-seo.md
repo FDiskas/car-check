@@ -19,6 +19,6 @@ Google Search Console (2026-11-28) flagged BT4E, BS92P, 1114B as "Duplicate with
 
 ### Practical Impact
 
-- The expiry-ignoring read matters: with the 24h TTL, a valid car would otherwise flip to 404 a day after its lookup and drop out of the index.
+- The expiry-ignoring read matters: with a finite TTL, a valid car would otherwise flip to 404 once the TTL passes after its lookup and drop out of the index.
 - A plate gets 200 only after someone looked it up successfully at least once.
 - The client never changes `document.title`, so the server-set title stays.
