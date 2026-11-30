@@ -106,6 +106,37 @@ describe('PlateLookup.run', () => {
 		expect(received).toEqual(['AUDI', 'A4', { year: 2018, kind: 'model' }])
 	})
 
+	it('when Regitra gives a dash for the model, reports the model as unknown', async () => {
+		const sources = stubSources({
+			fetchVehicle: async () => ({
+				vehicleMake: 'KRONE',
+				vehicleCommercialName: '-'
+			})
+		})
+
+		const result = await new PlateLookup(caches, sources).run(plate)
+
+		expect(result).toMatchObject({ vehicleCommercialName: null })
+	})
+
+	it('when Regitra gives a dash for the model, takes the model from the CAB policy', async () => {
+		const sources = stubSources({
+			fetchInsurance: async () => ({
+				success: true,
+				plate: 'HUD898',
+				vin: VIN,
+				insurer: 'ERGO',
+				vehicleBrand: 'KRONE',
+				vehicleModel: 'SD'
+			}),
+			fetchVehicle: async () => ({ vehicleCommercialName: '-' })
+		})
+
+		const result = await new PlateLookup(caches, sources).run(plate)
+
+		expect(result).toMatchObject({ vehicleCommercialName: 'SD' })
+	})
+
 	it('when the vehicle has no make, skips the car image search', async () => {
 		const sources = stubSources({
 			fetchVehicle: async () => ({ vehicleCommercialName: 'A4' })
@@ -529,6 +560,15 @@ describe('PlateLookup.knownVehicle', () => {
 			model: null,
 			imageUrl: null
 		})
+	})
+
+	it('when the cached model is a Regitra dash, returns no model', async () => {
+		await writeResultAgedMs(0, {
+			vehicleMake: 'KRONE',
+			vehicleCommercialName: '-'
+		})
+		const lookup = new PlateLookup(caches, stubSources())
+		expect(await lookup.knownVehicle(plate)).toMatchObject({ model: null })
 	})
 
 	it('when the cached result has no make, returns null', async () => {

@@ -1,12 +1,55 @@
-import { describe, expect, it } from 'bun:test'
+import { afterEach, describe, expect, it, spyOn } from 'bun:test'
 import {
 	buildPeriod,
+	findCarImage,
 	parseProductionYears,
 	pickGeneration,
 	rankCandidates
 } from './car-image-finder'
 
 const candidate = (title: string, snippet = '') => ({ title, snippet })
+
+describe('findCarImage', () => {
+	const COIN_IMAGE = 'https://upload.wikimedia.org/coin.jpg'
+
+	/** Wikipedia that finds only the given titles, each with a thumbnail */
+	const stubWikipedia = (titles: string[]) =>
+		spyOn(globalThis, 'fetch').mockImplementation((async (
+			input: string | URL | Request
+		) => {
+			const url = new URL(String(input))
+			const body =
+				url.searchParams.get('list') === 'search'
+					? { query: { search: titles.map((title) => ({ title })) } }
+					: { query: { pages: { 1: { thumbnail: { source: COIN_IMAGE } } } } }
+			return Response.json(body)
+		}) as typeof fetch)
+
+	afterEach(() => {
+		;(globalThis.fetch as unknown as { mockRestore?: () => void }).mockRestore?.()
+	})
+
+	it('without a model, returns null without searching', async () => {
+		const wikipedia = stubWikipedia(['Krone (company)'])
+
+		expect(await findCarImage('KRONE', '', null)).toBeNull()
+		expect(wikipedia).not.toHaveBeenCalled()
+	})
+
+	it('when no article mentions the make, returns null', async () => {
+		stubWikipedia(['Semi-trailer', 'Crown (currency)'])
+
+		expect(await findCarImage('KRONE', 'SD', null)).toBeNull()
+	})
+
+	it('matches a make spelled with diacritics in the article title', async () => {
+		stubWikipedia(['Škoda Octavia'])
+
+		expect(await findCarImage('SKODA', 'OCTAVIA', null)).toMatchObject({
+			src: COIN_IMAGE
+		})
+	})
+})
 
 describe('rankCandidates', () => {
 	it('when given no candidates, returns an empty list', () => {

@@ -59,6 +59,16 @@ export type CarImage = {
 	pageUrl: string
 }
 
+// Regitra fills an unknown commercial name, common for trailers, with a dash
+const REGITRA_EMPTY_VALUE = '-'
+
+const commercialName = (vehicle: Record<string, unknown>): string | null => {
+	const name = vehicle.vehicleCommercialName
+	if (typeof name !== 'string') return null
+	const trimmed = name.trim()
+	return trimmed && trimmed !== REGITRA_EMPTY_VALUE ? trimmed : null
+}
+
 /** VIN decoders give the model year, which runs ahead of the production year */
 export type CarYear = {
 	year: number
@@ -146,10 +156,9 @@ export class PlateLookup {
 	async knownVehicle(plate: PlateNumber): Promise<VehicleIdentity | null> {
 		const cached = await this.resultWithVehicle(plate)
 		if (!cached) return null
-		const model = cached.vehicleCommercialName
 		return {
 			make: cached.vehicleMake,
-			model: typeof model === 'string' ? model : null,
+			model: commercialName(cached),
 			imageUrl: cached.carImage?.src ?? null
 		}
 	}
@@ -207,7 +216,10 @@ export class PlateLookup {
 				vin ? this.sources.decodeVin(vin).catch(() => null) : null
 			])
 
-		const identified = this.withCabIdentity(vehicle, insurance ?? known)
+		const identified = this.withCabIdentity(
+			{ ...vehicle, vehicleCommercialName: commercialName(vehicle) },
+			insurance ?? known
+		)
 		return {
 			...identified,
 			vin: vehicle.vin ?? (vin || null),

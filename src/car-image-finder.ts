@@ -55,8 +55,9 @@ export type DatedCandidate = PageCandidate & {
 	production: YearRange | null
 }
 
+// NFD splits "Š" into "S" plus a combining mark, so "Škoda" still matches SKODA
 const lettersAndDigits = (text: string): string =>
-	text.toLowerCase().replace(/[^a-z0-9]/g, '')
+	text.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 const modelTokens = (query: SearchQuery): string[] =>
 	query.model.toLowerCase().split(/\s+/).filter(Boolean)
@@ -91,6 +92,10 @@ export const rankCandidates = (
 		)
 		.map(({ candidate }) => candidate)
 
+/** Article naming this make, e.g. not "Semi-trailer" for a KRONE */
+const isAboutMake = (candidate: PageCandidate, query: SearchQuery): boolean =>
+	lettersAndDigits(candidate.title).includes(lettersAndDigits(query.make))
+
 /** Article about this make and model, e.g. not "Subaru Outback" for a Legacy */
 const isAboutModel = (
 	candidate: PageCandidate,
@@ -98,7 +103,7 @@ const isAboutModel = (
 ): boolean => {
 	const title = candidate.title.toLowerCase()
 	return (
-		lettersAndDigits(title).includes(lettersAndDigits(query.make)) &&
+		isAboutMake(candidate, query) &&
 		modelTokens(query).some((token) => title.includes(token))
 	)
 }
@@ -250,11 +255,15 @@ export const findCarImage = async (
 	model: string,
 	year: CarYear | null
 ): Promise<CarImage | null> => {
-	if (!make.trim()) return null
+	// A make alone finds the brand's logo at best and a namesake at worst
+	if (!make.trim() || !model.trim()) return null
 
 	const query = { make, model, year: year ? String(year.year) : '' }
 	const term = [query.year, make, model].filter(Boolean).join(' ')
-	const ranked = rankCandidates(await searchPages(term), query)
+	const aboutMake = (await searchPages(term)).filter((candidate) =>
+		isAboutMake(candidate, query)
+	)
+	const ranked = rankCandidates(aboutMake, query)
 	const ordered = await withMatchingGenerationFirst(ranked, query, year)
 
 	for (const candidate of ordered) {
