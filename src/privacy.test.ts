@@ -4,8 +4,8 @@ import { maskVin, redactVins } from './privacy'
 const VIN = 'WBA5A5C50FD123456'
 
 describe('maskVin', () => {
-	it('keeps only the manufacturer code', () => {
-		expect(maskVin(VIN)).toBe('WBA**************')
+	it('keeps only the manufacturer and model codes', () => {
+		expect(maskVin(VIN)).toBe('WBA5A5C5*********')
 		expect(maskVin(VIN)).toHaveLength(VIN.length)
 	})
 })
@@ -20,7 +20,7 @@ describe('redactVins', () => {
 		})
 		expect(JSON.stringify(result)).not.toContain(VIN)
 		expect(result.vinDecode.vehicle.year).toBe(2015)
-		expect(result.vin).toBe('WBA**************')
+		expect(result.vin).toBe('WBA5A5C5*********')
 	})
 
 	it('leaves plates, dates, numbers and null alone', () => {

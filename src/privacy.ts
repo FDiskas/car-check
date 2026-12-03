@@ -1,6 +1,7 @@
 const VIN_TOKEN = /(?<![A-Za-z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Za-z0-9])/g
-// Only the manufacturer code stays: the rest identifies one physical car
-const VISIBLE_VIN_CHARS = 3
+// Manufacturer and model codes stay (positions 1-8); the check digit, year,
+// plant and serial number, which identify one physical car, are masked
+const VISIBLE_VIN_CHARS = 8
 
 export function maskVin(vin: string): string {
 	return (
