@@ -88,6 +88,23 @@ describe('PlateCache', () => {
 		await Bun.write(join(directory, 'HUD898.json'), 'not-json{{')
 		expect(await cache.get(plate)).toBeNull()
 	})
+
+	it('purgeExpired deletes expired and unreadable entries and keeps fresh ones', async () => {
+		await writeEntryAgedMs(2 * DAY_MS, { old: true })
+		await cache.set(PlateNumber.tryParse('KNS754')!, { fresh: true })
+		await Bun.write(join(directory, 'BAD111.json'), 'not json')
+
+		expect(await cache.purgeExpired()).toBe(2)
+		expect(await cache.keys()).toEqual(['KNS754'])
+	})
+
+	it('purgeExpired leaves files that are not cache entries alone', async () => {
+		await Bun.write(join(directory, 'accident-queue.json'), '{}')
+		await cache.purgeExpired()
+		expect(
+			await Bun.file(join(directory, 'accident-queue.json')).exists()
+		).toBe(true)
+	})
 })
 
 describe('PlateCache.getIgnoringExpiry', () => {

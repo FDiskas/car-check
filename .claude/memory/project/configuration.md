@@ -17,12 +17,16 @@ updated: 2026-11-30
 | — | never expires | src/index.ts (`<dir>/vin-decode/<VIN>.json`, decoded VIN data) |
 | `MAX_BROWSER_CONCURRENCY` | 2 | src/regitra-client.ts (semaphore) |
 | `REGITRA_WORKER_TIMEOUT_MS` | 90000 | src/regitra-client.ts (kills worker) |
+| `CONTACT_EMAIL` | none → domreg.lt contact form (`DOMAIN_CONTACT_URL`, src/legal.ts) | src/index.ts (privacy page `{contact}`) |
+| `RATE_LIMIT_LOOKUPS_PER_HOUR` / `_ACCIDENTS_PER_HOUR` / `_PAGES_PER_HOUR` | 30 / 10 / 120 per visitor | src/index.ts (`RateLimiter`, in memory) |
+| `CLIENT_IP_HEADER` | `cf-connecting-ip` | src/index.ts (visitor key; falls back to the socket address) |
+| `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` | none → CAPTCHA off (both needed) | src/index.ts, src/turnstile.ts, public/captcha.ts |
 | `AUTO_DEV_API_KEY` | none (VIN decode throws without it) | src/vin-decoder.ts |
 | `PUPPETEER_EXECUTABLE_PATH` / `PUPPETEER_SKIP_DOWNLOAD` | set in devcontainer | Puppeteer |
 
 ### Context & Why
 
-Env vars are read through src/env.ts (`envString` / `envNumber` / `envUrl`): empty or whitespace = unset → default; numbers must be positive and URLs parseable, otherwise default + console.warn (an empty `PLATE_CACHE_TTL_MS=` in Dokploy used to become 0 and disable the cache). `.env` files are git-ignored; `.env.example` (committed) lists every variable with its default; the auto.dev key must stay server-side (that is why `/api/decode-vin` proxies it).
+Env vars are read through src/env.ts (`envString` / `envNumber` / `envUrl`): empty or whitespace = unset → default; numbers must be positive and URLs parseable, otherwise default + console.warn (an empty `PLATE_CACHE_TTL_MS=` in Dokploy used to become 0 and disable the cache). `.env` files are git-ignored; `.env.example` (committed) lists every variable with its default; the auto.dev key must stay server-side (the server does the decoding; the browser never sees the key).
 
 ### Practical Impact
 

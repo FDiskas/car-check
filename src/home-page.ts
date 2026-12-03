@@ -1,5 +1,6 @@
 import { escapeMarkup as esc } from './escape-markup'
 import { CONTENT_PAGES, pagePath } from './content-pages'
+import { DISCLAIMER, privacyPath } from './legal'
 import { SITE_NAME, absoluteUrl, jsonLdScript, metaTags, siteGraph } from './site'
 
 const TITLE = `Automobilio patikra pagal numerį: draudimas, techninė apžiūra, eismo įvykiai | ${SITE_NAME}`
@@ -26,16 +27,18 @@ const staticContent = (): string => `<main style="max-width:46rem;margin:2rem au
 <ul>
 <li>Privalomasis draudimas (TPVCA): ar galioja, draudikas, poliso numeris.</li>
 <li>Techninė apžiūra: ar galioja ir kada baigiasi.</li>
-<li>Registracijos duomenys: markė, modelis, VIN.</li>
+<li>Registracijos duomenys: markė, modelis, techniniai duomenys. VIN kodas paslėptas.</li>
 <li>Draustų eismo įvykių skaičius per 5 metus.</li>
 </ul>
 <h2>Straipsniai</h2>
 <ul>${guideLinks('lt')}</ul>
+<p>${esc(DISCLAIMER.lt)} <a href="${esc(privacyPath('lt'))}">Privatumo politika</a></p>
 </section>
 <section lang="en">
 <h2>Lithuanian car check by plate number</h2>
 <p>${esc(SITE_NAME)} is a free Lithuanian vehicle check: enter a licence plate and see insurance status, technical inspection, registration data and the number of insured accidents in one place. Data comes from the Lithuanian Motor Insurers’ Bureau (cab.lt) and the Regitra registry. No VIN needed.</p>
 <ul>${guideLinks('en')}</ul>
+<p>${esc(DISCLAIMER.en)} <a href="${esc(privacyPath('en'))}">Privacy policy</a></p>
 </section>
 </main>`
 

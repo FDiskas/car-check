@@ -11,7 +11,7 @@ export function llmsTxt(siteUrl: string): string {
 	return [
 		`# ${SITE_NAME}`,
 		'',
-		'> Free Lithuanian vehicle check by licence plate: mandatory insurance (MTPL), technical inspection, registration data and the number of insured accidents, in one lookup. Data comes from the Lithuanian Motor Insurers’ Bureau (cab.lt) and Regitra. No VIN is needed. Results can be up to 30 days old, so confirm important decisions in the official sources. Not an official registry.',
+		'> Free Lithuanian vehicle check by licence plate: mandatory insurance (MTPL), technical inspection, registration data and the number of insured accidents, in one lookup. Data comes from the Lithuanian Motor Insurers’ Bureau (cab.lt) and Regitra. No VIN is needed. Results can be up to 30 days old, so confirm important decisions in the official sources. Not an official registry; the full VIN is never shown. Privacy policy: see the guides below.',
 		'',
 		'## Guides (Lithuanian)',
 		...guides('lt'),

@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises'
+import { readdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
 // Plate numbers and VINs, both validated alphanumeric — safe as file names
@@ -36,6 +36,19 @@ export class PlateCache {
 			.filter((name) => name.endsWith(ENTRY_EXTENSION))
 			.map((name) => name.slice(0, -ENTRY_EXTENSION.length))
 			.filter((key) => SAFE_KEY_PATTERN.test(key))
+	}
+
+	/** Deletes entries past their time to live, so nothing outlives the retention stated in the privacy policy */
+	async purgeExpired(): Promise<number> {
+		let removed = 0
+		for (const key of await this.keys()) {
+			const entry = await this.read(key)
+			// An unreadable entry can never be served again either
+			if (entry && !this.isExpired(entry)) continue
+			await unlink(this.filePath(key)).catch(() => {})
+			removed += 1
+		}
+		return removed
 	}
 
 	async set(key: CacheKey, data: unknown): Promise<void> {

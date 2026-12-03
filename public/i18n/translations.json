@@ -260,20 +260,16 @@
     "lt": "Techninė apžiūra: {vehicle}"
   },
   "calendarEventDetails": {
-    "en": "Plate: {plate}\nVIN: {vin}",
-    "lt": "Numeris: {plate}\nVIN: {vin}"
+    "en": "Plate: {plate}",
+    "lt": "Numeris: {plate}"
   },
   "accidentsCardTitle": {
     "en": "Accident History",
     "lt": "Eismo įvykių istorija"
   },
   "accidentsCheckOnCab": {
-    "en": "Check on cab.lt now",
-    "lt": "Tikrinti cab.lt dabar"
-  },
-  "accidentsVinCopied": {
-    "en": "VIN copied — paste it into the form on cab.lt",
-    "lt": "VIN nukopijuotas — įklijuokite jį į formą cab.lt svetainėje"
+    "en": "Check on cab.lt now (you will need the VIN from the registration certificate)",
+    "lt": "Tikrinti cab.lt dabar (prireiks VIN iš registracijos liudijimo)"
   },
   "accidentsCheckFailed": {
     "en": "Check failed ({status})",
@@ -400,6 +396,46 @@
   "footerDisclaimer": {
     "en": "official registries · For informational purposes only",
     "lt": "oficialių registrų · Tik informaciniais tikslais"
+  },
+  "disclaimerUnofficial": {
+    "en": "This is an unofficial tool, not affiliated with SE “Regitra” or the Lithuanian Motor Insurers’ Bureau (CAB). The data is for information only and we do not accept responsibility for its accuracy.",
+    "lt": "Tai neoficialus, su VĮ „Regitra“ ir Lietuvos Respublikos transporto priemonių draudikų biuru (CAB) nesusijęs įrankis. Duomenys yra informacinio pobūdžio, už jų tikslumą neatsakome."
+  },
+  "footerPrivacy": {
+    "en": "Privacy policy",
+    "lt": "Privatumo politika"
+  },
+  "termsTitle": {
+    "en": "Before you continue",
+    "lt": "Prieš naudodamiesi"
+  },
+  "termsLead": {
+    "en": "Please read these terms and confirm that you agree.",
+    "lt": "Perskaitykite sąlygas ir patvirtinkite, kad sutinkate."
+  },
+  "termsPointData": {
+    "en": "The licence plate you enter is sent to the Lithuanian Motor Insurers’ Bureau (cab.lt) and Regitra. Results are stored on our server for up to 30 days; the full VIN is never shown.",
+    "lt": "Jūsų įvestas valstybinis numeris siunčiamas Lietuvos draudikų biurui (cab.lt) ir Regitrai. Rezultatai serveryje saugomi iki 30 dienų, pilnas VIN kodas niekada nerodomas."
+  },
+  "termsPointUse": {
+    "en": "Use the service only for lawful purposes. Automated or mass collection of data is prohibited, and the number of requests is limited.",
+    "lt": "Naudokite paslaugą tik teisėtiems tikslams. Automatinis ar masinis duomenų rinkimas draudžiamas, o užklausų skaičius ribojamas."
+  },
+  "termsReadPrivacy": {
+    "en": "Read the full privacy policy",
+    "lt": "Skaityti visą privatumo politiką"
+  },
+  "termsAccept": {
+    "en": "I have read and agree",
+    "lt": "Perskaičiau ir sutinku"
+  },
+  "vinMaskedHint": {
+    "en": "Hidden for privacy",
+    "lt": "Paslėpta dėl privatumo"
+  },
+  "captchaFailed": {
+    "en": "Could not verify that you are not a robot. Reload the page and try again.",
+    "lt": "Nepavyko patvirtinti, kad nesate robotas. Perkraukite puslapį ir bandykite dar kartą."
   },
   "footerSourceCode": {
     "en": "Source code on GitHub",

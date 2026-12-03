@@ -1,4 +1,5 @@
 import { escapeMarkup as esc } from './escape-markup'
+import { DISCLAIMER, DOMAIN_CONTACT_URL, PRIVACY_SLUG, privacyPath } from './legal'
 import {
 	SITE_NAME,
 	absoluteUrl,
@@ -409,6 +410,166 @@ export const CONTENT_PAGES: ContentPage[] = [
 				answer: `Yes. A public JSON API is described in OpenAPI format: ${SITE_NAME}/api.`
 			}
 		]
+	},
+	{
+		key: 'privacy',
+		lang: 'lt',
+		slug: PRIVACY_SLUG.lt,
+		title: 'Privatumo politika ir atsakomybės apribojimas',
+		description: `Kokius duomenis tvarko ${SITE_NAME}, kam jie perduodami, kiek laiko saugomi ir kaip įgyvendinti savo teises pagal BDAR.`,
+		intro: `${DISCLAIMER.lt} Žemiau trumpai aprašome, kokius duomenis tvarkome pagal Bendrąjį duomenų apsaugos reglamentą (BDAR).`,
+		sections: [
+			{
+				heading: 'Atsakomybės apribojimas ir naudojimo sąlygos',
+				paragraphs: [
+					DISCLAIMER.lt,
+					'Rezultatai gali būti iki 30 dienų seni arba neišsamūs. Sprendimams, nuo kurių priklauso pinigai ar teisinė atsakomybė, patikrinkite duomenis oficialiuose šaltiniuose.',
+					'Naudokite paslaugą tik teisėtiems tikslams. Automatinis ar masinis duomenų rinkimas draudžiamas. Kiekvieno apsilankymo pradžioje prašome patvirtinti, kad perskaitėte šias sąlygas.'
+				]
+			},
+			{
+				heading: 'Duomenų valdytojas ir kontaktai',
+				paragraphs: [
+					'Svetainę prižiūri jos savininkas (nepriklausomas projektas). Klausimus, prašymus pasinaudoti BDAR teisėmis ar ištrinti duomenis apie numerį siųskite: {contact}.'
+				]
+			},
+			{
+				heading: 'Kokie duomenys tvarkomi ir kam jie perduodami',
+				list: [
+					'Jūsų įvestas valstybinis numeris. Jis siunčiamas į mūsų serverį, o iš ten Lietuvos draudikų biurui (cab.lt) ir Regitrai (eregitra.lt).',
+					'Duomenys apie transporto priemonę iš tų šaltinių: markė, modelis, techninės apžiūros ir draudimo būklė, draudiko pavadinimas, poliso numeris, draustų eismo įvykių skaičius. Šių duomenų pagal numerį gali būti įmanoma susieti su asmeniu, todėl juos laikome asmens duomenimis.',
+					'VIN kodas. Serveris jį randa cab.lt duomenyse ir naudoja Regitros užklausai bei techninių duomenų iššifravimui: VIN siunčiamas NHTSA vPIC ir auto.dev paslaugoms. Visas VIN naršyklei ir viešam API nerodomas, matyti tik pirmieji trys simboliai (gamintojo kodas).',
+					'Markė, modelis ir metai siunčiami Wikipedia / Wikimedia, kad būtų parinkta automobilio nuotrauka.',
+					'IP adresas. Jį mato Cloudflare, per kurį veikia svetainė, ir mūsų serveris. Serveris IP naudoja tik užklausų dažniui riboti: jis laikomas atmintyje iki valandos ir niekur neįrašomas. Svetainės infrastruktūra (Cloudflare, serverio posistemis) gali laikyti standartinius techninius žurnalus pagal savo taisykles.',
+					'Šriftai pateikiami iš šios svetainės. Fono paveikslėlį jūsų naršyklė gali kraustis iš pokaimg.me, todėl jos operatorius mato jūsų IP adresą.'
+				]
+			},
+			{
+				heading: 'Kiek laiko duomenys saugomi',
+				paragraphs: [
+					'Vartotojų paskyrų, sekimo slapukų ar analitikos neturime. Visiškai nesaugoti duomenų (zero retention) negalime, nes rezultatų talpykla leidžia nekartoti užklausų registrams, kurie riboja užklausų skaičių. Serverio diske saugome:'
+				],
+				list: [
+					'visą paieškos rezultatą pagal numerį: iki 30 dienų;',
+					'numerio ir VIN ryšį: iki 365 dienų;',
+					'eismo įvykių skaičių pagal VIN: iki 30 dienų, o laukiančias užklausas (VIN) iki tol, kol jos įvykdomos;',
+					'iššifruotą techninę VIN specifikaciją (markė, variklis, metai): be termino, nes ji nesusieta su numeriu ar asmeniu.'
+				]
+			},
+			{
+				heading: 'Kaip apsaugome nuo masinio duomenų rinkimo',
+				paragraphs: [
+					'Užklausų skaičius vienam lankytojui ribojamas, o gali būti įjungtas ir CAPTCHA patikrinimas (Cloudflare Turnstile). Taip užkertame kelią automatiniam registrų duomenų rinkimui. Tikrinimo metu Cloudflare gali apdoroti jūsų naršyklės duomenis pagal savo politiką.'
+				]
+			},
+			{
+				heading: 'Jūsų teisės',
+				paragraphs: [
+					'Turite teisę susipažinti su duomenimis, reikalauti juos ištaisyti ar ištrinti, apriboti tvarkymą ir nesutikti su tvarkymu. Duomenis tvarkome pagal teisėtą interesą (BDAR 6 straipsnio 1 dalies f punktas) teikti informacinę paslaugą. Jei manote, kad pažeidžiamos jūsų teisės, galite skųstis Valstybinei duomenų apsaugos inspekcijai (vdai.lrv.lt).'
+				]
+			}
+		],
+		faq: [
+			{
+				question: 'Ar svetainė saugo mano ieškotus numerius?',
+				answer:
+					'Mes nesaugome, kas ieškojo. Paieškos rezultatas pagal numerį laikomas serveryje iki 30 dienų, kad nereikėtų kiekvieną kartą klausti registrų, ir po to ištrinamas.'
+			},
+			{
+				question: 'Ar rodomas visas VIN kodas?',
+				answer: 'Ne. Rodomi tik pirmieji trys simboliai, likusieji paslėpti.'
+			},
+			{
+				question: 'Ar svetainė susijusi su Regitra ar draudikų biuru?',
+				answer:
+					'Ne. Tai neoficialus įrankis, nesusijęs su VĮ „Regitra“ ir Lietuvos Respublikos transporto priemonių draudikų biuru (CAB).'
+			},
+			{
+				question: 'Kaip paprašyti ištrinti duomenis apie mano automobilį?',
+				answer:
+					'Parašykite kontaktu, nurodytu šiame puslapyje, ir nurodykite valstybinį numerį. Susijusius įrašus ištrinsime.'
+			}
+		]
+	},
+	{
+		key: 'privacy',
+		lang: 'en',
+		slug: PRIVACY_SLUG.en,
+		title: 'Privacy policy and disclaimer',
+		description: `What data ${SITE_NAME} processes, who receives it, how long it is kept and how to use your GDPR rights.`,
+		intro: `${DISCLAIMER.en} Below we briefly describe what data we process under the General Data Protection Regulation (GDPR).`,
+		sections: [
+			{
+				heading: 'Disclaimer and terms of use',
+				paragraphs: [
+					DISCLAIMER.en,
+					'Results can be up to 30 days old or incomplete. For decisions that involve money or legal responsibility, confirm the data in the official sources.',
+					'Use the service only for lawful purposes. Automated or mass collection of data is prohibited. On each new visit we ask you to confirm that you have read these terms.'
+				]
+			},
+			{
+				heading: 'Controller and contact',
+				paragraphs: [
+					'The site is run by its owner as an independent project. Send questions, requests to use your GDPR rights or to delete data about a plate to: {contact}.'
+				]
+			},
+			{
+				heading: 'What data is processed and who receives it',
+				list: [
+					'The licence plate you enter. It is sent to our server and from there to the Lithuanian Motor Insurers’ Bureau (cab.lt) and Regitra (eregitra.lt).',
+					'Vehicle data from those sources: make, model, technical inspection and insurance status, insurer name, policy number, number of insured accidents. A plate can be linked to a person, so we treat this data as personal data.',
+					'The VIN. The server finds it in cab.lt data and uses it for the Regitra query and to decode technical details: the VIN is sent to the NHTSA vPIC and auto.dev services. The full VIN is not shown in the browser or the public API; only the first three characters (the manufacturer code) are visible.',
+					'Make, model and year are sent to Wikipedia / Wikimedia to pick a photo of the car.',
+					'Your IP address. It is seen by Cloudflare, which the site runs behind, and by our server. The server uses the IP only to limit request rates: it is held in memory for up to an hour and is never written down. The site’s infrastructure (Cloudflare, the server platform) may keep standard technical logs under its own rules.',
+					'Fonts are served from this site. Your browser may load a background image from pokaimg.me, so its operator sees your IP address.'
+				]
+			},
+			{
+				heading: 'How long data is kept',
+				paragraphs: [
+					'There are no user accounts, tracking cookies or analytics. We cannot offer zero retention, because the result cache is what lets us avoid repeating queries to registries that limit how many they accept. On the server’s disk we keep:'
+				],
+				list: [
+					'the whole lookup result per plate: up to 30 days;',
+					'the plate-to-VIN link: up to 365 days;',
+					'the accident count per VIN: up to 30 days, and pending requests (VINs) until they are processed;',
+					'the decoded technical VIN specification (make, engine, year): without a limit, because it is not linked to a plate or a person.'
+				]
+			},
+			{
+				heading: 'How we prevent mass data collection',
+				paragraphs: [
+					'The number of requests per visitor is limited, and a CAPTCHA check (Cloudflare Turnstile) can be switched on. This keeps automated scraping of the registries out. During the check Cloudflare may process data from your browser under its own policy.'
+				]
+			},
+			{
+				heading: 'Your rights',
+				paragraphs: [
+					'You have the right to access your data, to have it corrected or erased, to restrict processing and to object to it. We process data on the basis of legitimate interest (Article 6(1)(f) GDPR) to provide an information service. If you believe your rights are infringed, you can complain to the State Data Protection Inspectorate of Lithuania (vdai.lrv.lt).'
+				]
+			}
+		],
+		faq: [
+			{
+				question: 'Does the site store the plates I searched for?',
+				answer:
+					'We do not store who searched. The lookup result for a plate is kept on the server for up to 30 days so registries do not have to be queried every time, and is deleted after that.'
+			},
+			{
+				question: 'Is the full VIN shown?',
+				answer: 'No. Only the first three characters are shown; the rest is hidden.'
+			},
+			{
+				question: 'Is the site affiliated with Regitra or the insurers’ bureau?',
+				answer:
+					'No. It is an unofficial tool, not affiliated with SE “Regitra” or the Lithuanian Motor Insurers’ Bureau (CAB).'
+			},
+			{
+				question: 'How do I ask for data about my car to be deleted?',
+				answer:
+					'Write to the contact given on this page and include the licence plate. We will delete the related records.'
+			}
+		]
 	}
 ]
 
@@ -427,12 +588,20 @@ export const alternatesOf = (page: ContentPage): ContentPage[] =>
 
 const UI: Record<
 	SiteLanguage,
-	{ home: string; cta: string; guides: string; note: string; locale: string }
+	{
+		home: string
+		cta: string
+		guides: string
+		note: string
+		privacy: string
+		locale: string
+	}
 > = {
 	lt: {
 		home: 'Pradžia',
 		cta: 'Patikrinti automobilį pagal numerį',
 		guides: 'Kiti puslapiai',
+		privacy: 'Privatumo politika',
 		note: 'Duomenys imami iš oficialių Lietuvos registrų ir gali būti iki 30 dienų seni. Svarbiems sprendimams patikrinkite juos oficialiuose šaltiniuose.',
 		locale: 'lt-LT'
 	},
@@ -440,6 +609,7 @@ const UI: Record<
 		home: 'Home',
 		cta: 'Check a car by plate number',
 		guides: 'More pages',
+		privacy: 'Privacy policy',
 		note: 'Data comes from official Lithuanian registries and may be up to 30 days old. For important decisions confirm it in the official sources.',
 		locale: 'en-GB'
 	}
@@ -461,7 +631,27 @@ footer{margin-top:3rem;padding-bottom:3rem;border-top:1px solid #ffffff1a;font-s
 @media (prefers-color-scheme:light){body{background:#fff;color:#1a1a1a}header .brand{color:#000}a{color:#8a6d00}footer{color:#555}}
 `
 
-export function renderContentPage(page: ContentPage, siteUrl: string): string {
+/** `{contact}` in a text becomes the controller's contact, known only when the server starts */
+const withContact = (page: ContentPage, contact: string): ContentPage => {
+	const fill = (text: string) => text.replaceAll('{contact}', contact)
+	return {
+		...page,
+		intro: fill(page.intro),
+		sections: page.sections.map((section) => ({
+			...section,
+			paragraphs: section.paragraphs?.map(fill),
+			list: section.list?.map(fill)
+		})),
+		faq: page.faq.map((item) => ({ ...item, answer: fill(item.answer) }))
+	}
+}
+
+export function renderContentPage(
+	source: ContentPage,
+	siteUrl: string,
+	contact: string = DOMAIN_CONTACT_URL
+): string {
+	const page = withContact(source, contact)
 	const ui = UI[page.lang]
 	const url = absoluteUrl(pagePath(page), siteUrl)
 	const alternates = alternatesOf(page)
@@ -564,7 +754,9 @@ ${faq}
 <a class="cta" href="/">${esc(ui.cta)}</a>
 </main>
 <footer>
+<p>${esc(DISCLAIMER[page.lang])}</p>
 <p>${esc(ui.note)}</p>
+<p><a href="${esc(privacyPath(page.lang))}">${esc(ui.privacy)}</a></p>
 <p>${esc(ui.guides)}:</p>
 <ul>${others}</ul>
 </footer>

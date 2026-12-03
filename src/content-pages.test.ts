@@ -7,6 +7,7 @@ import {
 	renderContentPage
 } from './content-pages'
 import { withHomeMeta } from './home-page'
+import { DISCLAIMER, privacyPath } from './legal'
 import { llmsTxt } from './llms-txt'
 
 const siteUrl = 'https://car.coders.lt'
@@ -113,6 +114,47 @@ describe('llmsTxt', () => {
 		expect(text).toContain(`${siteUrl}/api/json`)
 		for (const page of CONTENT_PAGES) {
 			expect(text).toContain(`${siteUrl}${pagePath(page)}`)
+		}
+	})
+})
+
+describe('privacy policy and disclaimer', () => {
+	it('exists at the path the app links to, in both languages', () => {
+		for (const lang of ['lt', 'en'] as const) {
+			const path = privacyPath(lang)
+			expect(CONTENT_PAGES.some((page) => pagePath(page) === path)).toBe(true)
+		}
+	})
+
+	it('puts the unofficial-tool disclaimer in the footer of every page and on the home page', () => {
+		for (const page of CONTENT_PAGES) {
+			expect(renderContentPage(page, siteUrl)).toContain(DISCLAIMER[page.lang])
+		}
+		const home = withHomeMeta(SHELL, { siteUrl })
+		expect(home).toContain(DISCLAIMER.lt)
+		expect(home).toContain(DISCLAIMER.en)
+	})
+
+	it('states the Lithuanian disclaimer in the required words', () => {
+		expect(DISCLAIMER.lt).toBe(
+			'Tai neoficialus, su VĮ „Regitra“ ir Lietuvos Respublikos transporto priemonių draudikų biuru (CAB) nesusijęs įrankis. Duomenys yra informacinio pobūdžio, už jų tikslumą neatsakome.'
+		)
+	})
+
+	it('fills in the contact, and never leaves the placeholder', () => {
+		for (const page of CONTENT_PAGES) {
+			const html = renderContentPage(page, siteUrl, 'privacy@example.com')
+			expect(html).not.toContain('{contact}')
+			if (page.key === 'privacy') expect(html).toContain('privacy@example.com')
+		}
+	})
+
+	it('does not claim zero retention while results are cached', () => {
+		const privacy = CONTENT_PAGES.filter((page) => page.key === 'privacy')
+		for (const page of privacy) {
+			const html = renderContentPage(page, siteUrl)
+			expect(html).toMatch(/30/)
+			expect(html).not.toMatch(/nekaupiami|not stored|no data is stored/i)
 		}
 	})
 })

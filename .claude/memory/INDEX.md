@@ -29,3 +29,4 @@ CarApi — Bun + Elysia API and React SPA for Lithuanian vehicle lookup by plate
 - [plate-page-seo](decisions/plate-page-seo.md) — /:plate 404 for plates without data, per-plate title/canonical. tags: seo, google
 - [crawlable-pages](decisions/crawlable-pages.md) — real HTML text on `/` and LT/EN answer pages, `/app-shell` split, llms.txt, /openapi.json, brand `car.coders.lt`. tags: seo, ai-crawlers
 - [vin-decode-sources](decisions/vin-decode-sources.md) — permanent VIN cache, NHTSA first for NA-market VINs, auto.dev quota back-off. tags: vin, nhtsa
+- [privacy-and-abuse-limits](decisions/privacy-and-abuse-limits.md) — GDPR hardening: disclaimer, privacy page, masked VIN, rate limit, Turnstile, cache purge. tags: gdpr, privacy, rate-limit

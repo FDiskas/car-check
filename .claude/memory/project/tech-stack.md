@@ -9,7 +9,7 @@ updated: 2026-10-24
 
 - Runtime / package manager: **Bun** (bun.lock, bunfig.toml; `.nvmrc` = 22 is only for Puppeteer/Node tooling). Tests: `bun test src/` (bun:test, files `*.test.ts` next to source).
 - Backend: Elysia 1.4 + `@elysiajs/openapi` (`fromTypes()`) + `@elysiajs/static`. Validation with Elysia `t` schemas.
-- Frontend: React 19, Tailwind CSS v4 via `bun-plugin-tailwind` (configured in bunfig.toml `[serve.static]`), lucide-react icons. Fonts from Google Fonts + fontshare.
+- Frontend: React 19, Tailwind CSS v4 via `bun-plugin-tailwind` (configured in bunfig.toml `[serve.static]`), lucide-react icons. Fonts (Manrope, JetBrains Mono) self-hosted via @fontsource.
 - Scraping: puppeteer + puppeteer-extra + stealth plugin (devDependencies, but needed at runtime by the worker).
 - Scripts: `dev` (watch), `start` (`bun --smol`), `build` (`bun build --compile` → single `server` binary, git-ignored), `prepare` (installs Puppeteer Chrome).
 - Port is hard-coded 3000.

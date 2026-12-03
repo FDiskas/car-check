@@ -11,7 +11,24 @@ import { version } from '../package.json'
 import { PlateNumber } from '../src/plate-number'
 import { translate, withParams, type LanguageCode } from './i18n/translate'
 import { LANGUAGES, applyLanguage, getLanguage, getLocale } from './i18n/language'
+import { captchaHeaders } from './captcha'
+import { DOMAIN_CONTACT_URL, privacyPath } from '../src/legal'
 
+// Manrope and JetBrains Mono are OFL fonts served from this site, so visitors' browsers don't contact a font host
+import '@fontsource/manrope/latin-400.css'
+import '@fontsource/manrope/latin-ext-400.css'
+import '@fontsource/manrope/latin-500.css'
+import '@fontsource/manrope/latin-ext-500.css'
+import '@fontsource/manrope/latin-600.css'
+import '@fontsource/manrope/latin-ext-600.css'
+import '@fontsource/manrope/latin-700.css'
+import '@fontsource/manrope/latin-ext-700.css'
+import '@fontsource/manrope/latin-800.css'
+import '@fontsource/manrope/latin-ext-800.css'
+import '@fontsource/jetbrains-mono/latin-500.css'
+import '@fontsource/jetbrains-mono/latin-ext-500.css'
+import '@fontsource/jetbrains-mono/latin-700.css'
+import '@fontsource/jetbrains-mono/latin-ext-700.css'
 import './styles/global.css'
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -21,8 +38,6 @@ const CAR_IMAGES = [
     '/images/maddelena-1.webp',
     '/images/maddelena-2.webp',
 ]
-
-const DOMAIN_CONTACT_URL = 'https://www.domreg.lt/paslaugos/whois-contact/?cname=coders.lt'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -183,6 +198,63 @@ const Header = ({ language, onLanguageChange }: {
         </div>
     </header>
 )
+
+// ── Terms notice ──────────────────────────────────────────────────────────────
+
+// Asked again on every new visit (a new tab or browser session), not on every page load
+const TERMS_KEY = 'termsAccepted'
+
+const readTermsAccepted = () => {
+    try { return sessionStorage.getItem(TERMS_KEY) === '1' } catch { return false }
+}
+
+const rememberTermsAccepted = () => {
+    try { sessionStorage.setItem(TERMS_KEY, '1') } catch {}
+}
+
+const TermsGate = ({ language, onLanguageChange, onAccept }: {
+    language: LanguageCode; onLanguageChange: (language: LanguageCode) => void; onAccept: () => void
+}) => {
+    const acceptRef = useRef<HTMLButtonElement>(null)
+    useEffect(() => { acceptRef.current?.focus() }, [])
+
+    return (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="terms-title"
+                className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-[#13151C] border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl"
+            >
+                <div className="flex items-start justify-between gap-4 mb-4">
+                    <h2 id="terms-title" className="font-display font-black text-xl text-white">{translate.termsTitle}</h2>
+                    <LanguageSwitcher language={language} onChange={onLanguageChange} />
+                </div>
+                <p className="text-white/55 font-body text-sm mb-4">{translate.termsLead}</p>
+                <ul className="space-y-3 text-white/70 font-body text-[13px] leading-relaxed list-disc pl-5 marker:text-[#F4D03F]">
+                    <li>{translate.disclaimerUnofficial}</li>
+                    <li>{translate.termsPointData}</li>
+                    <li>{translate.termsPointUse}</li>
+                </ul>
+                <a
+                    href={privacyPath(language)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block mt-4 text-[12px] text-[#F4D03F]/70 hover:text-[#F4D03F] underline underline-offset-2 font-body"
+                >
+                    {translate.termsReadPrivacy}
+                </a>
+                <button
+                    ref={acceptRef}
+                    onClick={onAccept}
+                    className="mt-6 w-full px-5 py-3 rounded-xl bg-[#F4D03F] text-black text-sm font-display font-bold uppercase tracking-wider hover:bg-[#F7DB6A] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F4D03F] transition-colors duration-150 cursor-pointer"
+                >
+                    {translate.termsAccept}
+                </button>
+            </div>
+        </div>
+    )
+}
 
 // ── Sale Banner ───────────────────────────────────────────────────────────────
 
@@ -562,6 +634,7 @@ const VehicleCard = ({ result, carImg }: { result: any; carImg: WikiCarImage | n
                     <div className="inline-block px-3 py-2.5 bg-white/3 rounded-xl border border-white/6">
                         <p className="text-[9px] uppercase tracking-[0.2em] text-white/22 mb-1.5 font-body">VIN</p>
                         <p className="font-mono-plate text-xs font-bold text-white/55 tracking-wider">{result.vin}</p>
+                        <p className="text-[9px] text-white/22 mt-1.5 font-body">{translate.vinMaskedHint}</p>
                     </div>
                 )}
             </div>
@@ -715,7 +788,7 @@ const InspectionCard = ({ result }: { result: any }) => {
         ? `https://www.google.com/calendar/render?action=TEMPLATE` +
           `&text=${encodeURIComponent(withParams(translate.calendarEventTitle, { vehicle: `${result.vehicleMake} ${result.vehicleCommercialName}` }))}` +
           `&dates=${tiIso}/${tiIso}` +
-          `&details=${encodeURIComponent(withParams(translate.calendarEventDetails, { plate: result.plateNo, vin: result.vin ?? '' }))}` +
+          `&details=${encodeURIComponent(withParams(translate.calendarEventDetails, { plate: result.plateNo }))}` +
           `&sf=true&output=xml`
         : null
 
@@ -749,31 +822,23 @@ const InspectionCard = ({ result }: { result: any }) => {
 
 const CAB_VIN_CHECK_URL = 'https://www.cab.lt/planuojantiems-isigyti-automobili/'
 
-// cab.lt can't be queried from this page (no CORS, no framing), so send the visitor there with the VIN copied
-const CabCheckLink = ({ vin }: { vin: string }) => {
-    const [copied, setCopied] = useState(false)
-    return (
-        <div className="mt-3">
-            <a
-                href={CAB_VIN_CHECK_URL}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => {
-                    navigator.clipboard?.writeText(vin).then(() => setCopied(true), () => {})
-                }}
-                className="inline-flex items-center gap-1.5 text-[11px] text-[#F4D03F]/55 hover:text-[#F4D03F] font-body transition-colors duration-150"
-            >
-                <Globe className="w-3 h-3" aria-hidden="true" />
-                {translate.accidentsCheckOnCab}
-            </a>
-            {copied && (
-                <p className="text-[10.5px] text-white/30 font-body mt-1">{translate.accidentsVinCopied}</p>
-            )}
-        </div>
-    )
-}
+// cab.lt can't be queried from this page (no CORS, no framing); the visitor enters the VIN there from the registration certificate,
+// because the full VIN is never sent to the browser
+const CabCheckLink = () => (
+    <div className="mt-3">
+        <a
+            href={CAB_VIN_CHECK_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 text-[11px] text-[#F4D03F]/55 hover:text-[#F4D03F] font-body transition-colors duration-150"
+        >
+            <Globe className="w-3 h-3" aria-hidden="true" />
+            {translate.accidentsCheckOnCab}
+        </a>
+    </div>
+)
 
-const AccidentsCard = ({ plate, vin, initial }: { plate: string; vin: string; initial: any }) => {
+const AccidentsCard = ({ plate, initial }: { plate: string; initial: any }) => {
     const [state, setState] = useState<any>(initial ?? { status: 'none' })
     const [checking, setChecking] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -782,7 +847,7 @@ const AccidentsCard = ({ plate, vin, initial }: { plate: string; vin: string; in
         setChecking(true)
         setError(null)
         try {
-            const response = await fetch(`/api/plate/${plate}/accidents`, { method: 'POST' })
+            const response = await fetch(`/api/plate/${plate}/accidents`, { method: 'POST', headers: await captchaHeaders() })
             // A proxy error page (e.g. Cloudflare) arrives as HTML, not JSON
             const body = await response.json().catch(() => null)
             if (!response.ok || !body) throw new Error(body?.error ?? withParams(translate.accidentsCheckFailed, { status: response.status }))
@@ -826,7 +891,7 @@ const AccidentsCard = ({ plate, vin, initial }: { plate: string; vin: string; in
                     {error && <p className="text-[11px] text-[#FF3D00]/70 font-body mt-3">{error}</p>}
                 </>
             )}
-            {(state.status === 'queued' || error) && <CabCheckLink vin={vin} />}
+            {(state.status === 'queued' || error) && <CabCheckLink />}
         </DataCard>
     )
 }
@@ -919,7 +984,7 @@ const Results = ({ result, plate, carImg }: { result: any; plate: string; carImg
             <InsuranceCard insurance={result.insurance} />
             <InspectionCard result={result} />
             {result.vin && (
-                <AccidentsCard key={result.vin} plate={plate} vin={result.vin} initial={result.accidents} />
+                <AccidentsCard key={result.vin} plate={plate} initial={result.accidents} />
             )}
         </div>
         <RawDataCollapsible data={result.vinDecode} />
@@ -941,6 +1006,12 @@ const VehicleServiceUI = () => {
     )
     const [wikiImg, setWikiImg] = useState<WikiCarImage | null>(null)
     const [language, setLanguage] = useState(getLanguage)
+    const [accepted, setAccepted] = useState(readTermsAccepted)
+
+    const acceptTerms = useCallback(() => {
+        rememberTermsAccepted()
+        setAccepted(true)
+    }, [])
 
     // Components read `translate` while rendering, so changing state here re-renders the whole tree
     const changeLanguage = useCallback((next: LanguageCode) => {
@@ -974,7 +1045,7 @@ const VehicleServiceUI = () => {
         setSearchedPlate(cleaned)
 
         try {
-            const response = await fetch(`/api/plate/${cleaned}`)
+            const response = await fetch(`/api/plate/${cleaned}`, { headers: await captchaHeaders() })
             const lookup = await response.json()
             if (!response.ok) {
                 throw new Error(lookup?.error ?? withParams(translate.lookupFailedStatus, { status: response.status }))
@@ -1007,8 +1078,9 @@ const VehicleServiceUI = () => {
         }
     }, [notify])
 
-    // Deep links like /HUD898 trigger a lookup on load; back/forward stay in sync
+    // Deep links like /HUD898 trigger a lookup on load, but only after the terms are accepted; back/forward stay in sync
     useEffect(() => {
+        if (!accepted) return
         const lookupFromPath = () => {
             const plate = PlateNumber.tryParse(window.location.pathname.slice(1))
             if (!plate) {
@@ -1022,13 +1094,16 @@ const VehicleServiceUI = () => {
         lookupFromPath()
         window.addEventListener('popstate', lookupFromPath)
         return () => window.removeEventListener('popstate', lookupFromPath)
-    }, [runLookup])
+    }, [runLookup, accepted])
 
     const hasResult = !!result
     const showWelcome = !loading && !hasResult && !error
 
     return (
-        <div className="min-h-dvh bg-[#0B0C10] text-white">
+        <>
+        {!accepted && <TermsGate language={language} onLanguageChange={changeLanguage} onAccept={acceptTerms} />}
+        {/* inert keeps keyboard and screen readers out of the page until the terms are accepted */}
+        <div inert={!accepted} className="min-h-dvh bg-[#0B0C10] text-white">
             <Toast msg={toast} />
             <SaleBanner />
             <Header language={language} onLanguageChange={changeLanguage} />
@@ -1069,6 +1144,9 @@ const VehicleServiceUI = () => {
             </main>
 
             <footer className="border-t border-white/5">
+                <div className="max-w-7xl mx-auto px-5 sm:px-8 md:px-12 pt-8 text-[11px] leading-relaxed text-white/30 font-body">
+                    <p>{translate.disclaimerUnofficial}</p>
+                </div>
                 <div className="max-w-7xl mx-auto px-5 sm:px-8 md:px-12 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-white/22 font-body">
                     <p>
                         <span className="font-display font-bold text-white/45">CARAPI</span>
@@ -1080,6 +1158,12 @@ const VehicleServiceUI = () => {
                         {` ${translate.footerDisclaimer}`}
                     </p>
                     <div className="flex items-center gap-4">
+                        <a
+                            href={privacyPath(getLanguage())}
+                            className="text-white/38 hover:text-white/70 transition-colors"
+                        >
+                            {translate.footerPrivacy}
+                        </a>
                         <a
                             href={REPOSITORY_URL}
                             target="_blank"
@@ -1095,6 +1179,7 @@ const VehicleServiceUI = () => {
                 </div>
             </footer>
         </div>
+        </>
     )
 }
 
