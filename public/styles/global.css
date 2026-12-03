@@ -103,11 +103,19 @@ body {
     animation: shimmer 2s infinite linear;
 }
 
-.lt-plate-strip {
-    background: linear-gradient(180deg, #003DA6 0%, #002880 100%);
-    color: #FFD700;
-    min-width: 40px;
+.lt-plate {
+    background: linear-gradient(180deg, #ffffff 0%, #f1f1ef 100%);
+    border: 3px solid #111;
+    box-shadow: inset 0 0 0 2px #fff, 0 12px 40px rgba(0, 0, 0, 0.6);
 }
+.lt-plate-focused {
+    box-shadow: inset 0 0 0 2px #fff, 0 0 0 4px rgba(244, 208, 63, 0.45), 0 16px 56px rgba(0, 0, 0, 0.7);
+}
+.lt-plate-strip {
+    background: #003399;
+    min-width: 44px;
+}
+.lt-plate-input { letter-spacing: 0.08em; line-height: 1.1; }
 
 @media (prefers-reduced-motion: reduce) {
     .animate-fade-in-up,

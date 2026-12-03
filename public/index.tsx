@@ -172,12 +172,21 @@ const LanguageSwitcher = ({ language, onChange }: {
     </div>
 )
 
-const Header = ({ language, onLanguageChange }: {
-    language: LanguageCode; onLanguageChange: (language: LanguageCode) => void
+const Header = ({ language, onLanguageChange, onHome }: {
+    language: LanguageCode; onLanguageChange: (language: LanguageCode) => void; onHome: () => void
 }) => (
     <header className="sticky top-0 z-40 bg-[#0B0C10]/80 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-7xl mx-auto px-5 sm:px-8 md:px-12 h-14 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+            <a
+                href="/"
+                onClick={(e) => {
+                    // Let modified clicks (new tab/window) use the plain link
+                    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                    e.preventDefault()
+                    onHome()
+                }}
+                className="flex items-center gap-3"
+            >
                 <div className="w-8 h-8 rounded-md bg-[#F4D03F] flex items-center justify-center shrink-0">
                     <Radar className="w-4.5 h-4.5 text-black" strokeWidth={2.5} aria-hidden="true" />
                 </div>
@@ -187,7 +196,7 @@ const Header = ({ language, onLanguageChange }: {
                     </p>
                     <p className="text-[9px] uppercase tracking-[0.2em] text-white/30 mt-px">{translate.headerTagline}</p>
                 </div>
-            </div>
+            </a>
             <div className="flex items-center gap-5">
                 <div className="hidden md:flex items-center gap-2 text-[11px] text-white/35 font-body">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#00E676] shadow-[0_0_8px_#00E676]" aria-hidden="true" />
@@ -280,43 +289,61 @@ const SaleBanner = () => (
 
 // ── Plate Input ───────────────────────────────────────────────────────────────
 
+const EuStars = () => (
+    <svg viewBox="-12 -12 24 24" className="w-7 h-7 sm:w-9 sm:h-9" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, i) => {
+            const angle = (i * 30 * Math.PI) / 180
+            return (
+                <path
+                    key={i}
+                    d="M0-1.9 .55-.6 1.9-.5 .85.35 1.2 1.7 0 .95-1.2 1.7-.85.35-1.9-.5-.55-.6Z"
+                    transform={`translate(${(9 * Math.sin(angle)).toFixed(2)} ${(-9 * Math.cos(angle)).toFixed(2)}) scale(1.35)`}
+                    fill="#FFD700"
+                />
+            )
+        })}
+    </svg>
+)
+
 const PlateInput = ({ value, onChange, onSubmit, loading }: {
     value: string; onChange: (v: string) => void; onSubmit: () => void; loading: boolean
 }) => {
     const [focused, setFocused] = useState(false)
     return (
         <div className="w-full max-w-2xl mx-auto">
-            <div className={`flex items-stretch bg-[#0E1014]/90 backdrop-blur-xl border rounded-2xl overflow-hidden transition-all duration-300 ${
-                focused
-                    ? 'border-[#F4D03F]/45 shadow-[0_0_0_4px_rgba(244,208,63,0.08),0_24px_72px_rgba(0,0,0,0.7)]'
-                    : 'border-white/10 shadow-[0_12px_48px_rgba(0,0,0,0.6)]'
-            }`}>
-                {/* LT strip */}
-                <div className="lt-plate-strip shrink-0 flex flex-col items-center justify-center px-3 sm:px-4 gap-0.5 select-none">
-                    <span className="text-[8px] font-bold leading-none tracking-wider opacity-90">EU</span>
-                    <span className="text-[11px] font-black leading-none tracking-wider">LT</span>
-                </div>
-                <div className="w-px bg-white/7 self-stretch my-3" />
+            <div className="flex items-stretch gap-3">
+                {/* Licence plate */}
+                <div className={`lt-plate flex-1 min-w-0 flex items-stretch overflow-hidden rounded-lg transition-shadow duration-300 ${
+                    focused ? 'lt-plate-focused' : ''
+                }`}>
+                    <div className="lt-plate-strip shrink-0 flex flex-col items-center justify-between px-2.5 sm:px-3.5 py-1.5 sm:py-2 select-none">
+                        <EuStars />
+                        <span className="text-sm sm:text-lg font-extrabold leading-none text-white font-display">LT</span>
+                    </div>
 
-                <input
-                    type="text"
-                    value={value}
-                    onChange={(e) => onChange(formatPlate(e.target.value))}
-                    onKeyDown={(e) => e.key === 'Enter' && onSubmit()}
-                    onFocus={() => setFocused(true)}
-                    onBlur={() => setFocused(false)}
-                    placeholder="ABC 123"
-                    autoFocus
-                    maxLength={8}
-                    aria-label={translate.plateInputLabel}
-                    className="flex-1 min-w-0 bg-transparent border-0 outline-none font-mono-plate text-3xl sm:text-[2.5rem] font-bold uppercase tracking-widest text-white placeholder:text-white/18 px-4 sm:px-6 py-4 sm:py-5"
-                />
+                    <input
+                        type="text"
+                        value={value}
+                        onChange={(e) => onChange(formatPlate(e.target.value))}
+                        onKeyDown={(e) => e.key === 'Enter' && onSubmit()}
+                        onFocus={() => setFocused(true)}
+                        onBlur={() => setFocused(false)}
+                        placeholder="ABC 123"
+                        autoFocus
+                        maxLength={8}
+                        autoCapitalize="characters"
+                        autoComplete="off"
+                        spellCheck={false}
+                        aria-label={translate.plateInputLabel}
+                        className="lt-plate-input flex-1 min-w-0 w-full bg-transparent border-0 outline-none text-center font-display text-[2.25rem] sm:text-[3.5rem] font-extrabold uppercase text-[#0b0b0d] placeholder:text-black/15 px-2 sm:px-4 py-2 sm:py-3"
+                    />
+                </div>
 
                 <button
                     onClick={onSubmit}
                     disabled={loading}
                     aria-label={loading ? translate.plateButtonLoadingLabel : translate.plateButtonLabel}
-                    className="bg-[#F4D03F] hover:bg-[#F1C40F] active:bg-[#DDB600] disabled:opacity-50 disabled:cursor-not-allowed text-black font-display font-black px-5 sm:px-8 shrink-0 transition-colors duration-150 flex items-center justify-center gap-2 text-sm cursor-pointer"
+                    className="bg-[#F4D03F] hover:bg-[#F1C40F] active:bg-[#DDB600] disabled:opacity-50 disabled:cursor-not-allowed text-black font-display font-black px-5 sm:px-8 rounded-lg shrink-0 transition-colors duration-150 flex items-center justify-center gap-2 text-sm cursor-pointer shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
                 >
                     {loading
                         ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
@@ -1007,6 +1034,8 @@ const VehicleServiceUI = () => {
     const [wikiImg, setWikiImg] = useState<WikiCarImage | null>(null)
     const [language, setLanguage] = useState(getLanguage)
     const [accepted, setAccepted] = useState(readTermsAccepted)
+    // Bumped per lookup and on "home", so a stale response never overwrites the current view
+    const lookupId = useRef(0)
 
     const acceptTerms = useCallback(() => {
         rememberTermsAccepted()
@@ -1038,6 +1067,7 @@ const VehicleServiceUI = () => {
             window.history.pushState({ plate: cleaned }, '', `/${cleaned}`)
         }
 
+        const myLookup = ++lookupId.current
         setLoading(true)
         setError(null)
         setResult(null)
@@ -1047,6 +1077,7 @@ const VehicleServiceUI = () => {
         try {
             const response = await fetch(`/api/plate/${cleaned}`, { headers: await captchaHeaders() })
             const lookup = await response.json()
+            if (myLookup !== lookupId.current) return
             if (!response.ok) {
                 throw new Error(lookup?.error ?? withParams(translate.lookupFailedStatus, { status: response.status }))
             }
@@ -1070,11 +1101,12 @@ const VehicleServiceUI = () => {
                 )
             }
         } catch (err: any) {
+            if (myLookup !== lookupId.current) return
             const msg = err.message || translate.unexpectedError
             setError(msg)
             notify('error', translate.lookupFailed, msg)
         } finally {
-            setLoading(false)
+            if (myLookup === lookupId.current) setLoading(false)
         }
     }, [notify])
 
@@ -1096,6 +1128,19 @@ const VehicleServiceUI = () => {
         return () => window.removeEventListener('popstate', lookupFromPath)
     }, [runLookup, accepted])
 
+    // Logo click: back to the start page without a reload
+    const goHome = useCallback(() => {
+        lookupId.current++
+        if (window.location.pathname !== '/') window.history.pushState({}, '', '/')
+        setResult(null)
+        setError(null)
+        setLoading(false)
+        setPlateNo('')
+        setSearchedPlate('')
+        setWikiImg(null)
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+    }, [])
+
     const hasResult = !!result
     const showWelcome = !loading && !hasResult && !error
 
@@ -1106,7 +1151,7 @@ const VehicleServiceUI = () => {
         <div inert={!accepted} className="min-h-dvh bg-[#0B0C10] text-white">
             <Toast msg={toast} />
             <SaleBanner />
-            <Header language={language} onLanguageChange={changeLanguage} />
+            <Header language={language} onLanguageChange={changeLanguage} onHome={goHome} />
 
             <Hero
                 plate={plateNo}

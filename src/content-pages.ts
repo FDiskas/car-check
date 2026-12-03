@@ -646,25 +646,44 @@ const withContact = (page: ContentPage, contact: string): ContentPage => {
 	}
 }
 
+/**
+ * The contact as HTML: an email becomes mailto:, an http(s) URL a plain link.
+ * Anything else stays text, so no other scheme (javascript:) can become a link.
+ */
+const contactHtml = (contact: string): string => {
+	const value = contact.trim()
+	const email = value.replace(/^mailto:/i, '')
+	if (/^[^\s@<>"]+@[^\s@<>"]+$/.test(email)) {
+		return `<a href="mailto:${esc(email)}">${esc(email)}</a>`
+	}
+	if (/^https?:\/\/\S+$/i.test(value)) {
+		return `<a href="${esc(value)}" rel="noopener">${esc(value)}</a>`
+	}
+	return esc(value)
+}
+
 export function renderContentPage(
 	source: ContentPage,
 	siteUrl: string,
 	contact: string = DOMAIN_CONTACT_URL
 ): string {
+	// Plain-text copy for structured data; the visible HTML links the contact instead
 	const page = withContact(source, contact)
+	const link = contactHtml(contact)
+	const rich = (text: string) => esc(text).replaceAll('{contact}', link)
 	const ui = UI[page.lang]
 	const url = absoluteUrl(pagePath(page), siteUrl)
 	const alternates = alternatesOf(page)
-	const sections = page.sections
+	const sections = source.sections
 		.map((section) => {
 			const tag = section.ordered ? 'ol' : 'ul'
 			return [
 				`<h2>${esc(section.heading)}</h2>`,
-				...(section.paragraphs ?? []).map((p) => `<p>${esc(p)}</p>`),
+				...(section.paragraphs ?? []).map((p) => `<p>${rich(p)}</p>`),
 				...(section.list
 					? [
 							`<${tag}>${section.list
-								.map((item) => `<li>${esc(item)}</li>`)
+								.map((item) => `<li>${rich(item)}</li>`)
 								.join('')}</${tag}>`
 						]
 					: [])
@@ -672,10 +691,10 @@ export function renderContentPage(
 		})
 		.join('\n')
 	const faqTitle = page.lang === 'lt' ? 'Dažniausi klausimai' : 'FAQ'
-	const faq = page.faq
+	const faq = source.faq
 		.map(
 			(item) =>
-				`<dt>${esc(item.question)}</dt><dd>${esc(item.answer)}</dd>`
+				`<dt>${esc(item.question)}</dt><dd>${rich(item.answer)}</dd>`
 		)
 		.join('\n')
 	const others = CONTENT_PAGES.filter(
@@ -744,7 +763,7 @@ ${head.join('\n')}
 <header><a class="brand" href="/">${esc(SITE_NAME)}</a><nav>${switcher}</nav></header>
 <main>
 <h1>${esc(page.title)}</h1>
-<p>${esc(page.intro)}</p>
+<p>${rich(source.intro)}</p>
 <a class="cta" href="/">${esc(ui.cta)}</a>
 ${sections}
 <h2>${faqTitle}</h2>

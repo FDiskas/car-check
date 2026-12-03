@@ -149,6 +149,23 @@ describe('privacy policy and disclaimer', () => {
 		}
 	})
 
+	it('links the contact: mailto for an email, a plain link for https, text otherwise', () => {
+		const privacy = CONTENT_PAGES.find((page) => page.key === 'privacy')!
+		const render = (contact: string) => renderContentPage(privacy, siteUrl, contact)
+		expect(render('privacy@example.com')).toContain(
+			'<a href="mailto:privacy@example.com">privacy@example.com</a>'
+		)
+		expect(render('mailto:privacy@example.com')).toContain(
+			'<a href="mailto:privacy@example.com">privacy@example.com</a>'
+		)
+		expect(render('https://example.com/contact?a=1&b=2')).toContain(
+			'<a href="https://example.com/contact?a=1&amp;b=2" rel="noopener">'
+		)
+		const unsafe = render('javascript:alert(1)')
+		expect(unsafe).not.toContain('href="javascript')
+		expect(unsafe).not.toContain('{contact}')
+	})
+
 	it('does not claim zero retention while results are cached', () => {
 		const privacy = CONTENT_PAGES.filter((page) => page.key === 'privacy')
 		for (const page of privacy) {
