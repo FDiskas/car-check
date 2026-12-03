@@ -783,8 +783,9 @@ const AccidentsCard = ({ plate, vin, initial }: { plate: string; vin: string; in
         setError(null)
         try {
             const response = await fetch(`/api/plate/${plate}/accidents`, { method: 'POST' })
-            const body = await response.json()
-            if (!response.ok) throw new Error(body?.error ?? withParams(translate.accidentsCheckFailed, { status: response.status }))
+            // A proxy error page (e.g. Cloudflare) arrives as HTML, not JSON
+            const body = await response.json().catch(() => null)
+            if (!response.ok || !body) throw new Error(body?.error ?? withParams(translate.accidentsCheckFailed, { status: response.status }))
             setState(body)
         } catch (err: any) {
             setError(err.message)

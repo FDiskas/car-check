@@ -199,6 +199,17 @@ describe('fetchAccidentHistory', () => {
 		expect(history.firstInsuredInLt).toBe(yearsAgo(0, -60))
 	})
 
+	it('when CAB answers with an HTML page, throws a clear error', async () => {
+		globalThis.fetch = (async () =>
+			new Response(
+				'<!DOCTYPE html><script>var dropParam = {"nonce":"abc123"};</script>'
+			)) as unknown as typeof fetch
+
+		await expect(fetchAccidentHistory('WBANV1C59AC158256')).rejects.toThrow(
+			'CAB returned an unexpected (non-JSON) response'
+		)
+	})
+
 	it('when the daily limit is reached, says so', async () => {
 		stubCab({ status: '0', rsp: { code: '-6' } })
 

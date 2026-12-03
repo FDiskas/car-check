@@ -111,7 +111,9 @@ const app = new Elysia()
 			try {
 				return await accidentChecker.check(vin)
 			} catch (error: any) {
-				set.status = 502
+				console.error(`Accident check failed for ${plate}:`, error)
+				// Not 502/504: Cloudflare replaces those with its own HTML page
+				set.status = 503
 				return { error: error.message }
 			}
 		},

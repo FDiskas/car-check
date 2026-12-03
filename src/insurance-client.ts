@@ -8,7 +8,9 @@ import type { PlateNumber } from './plate-number'
 const CAB_CONFIG = {
 	BASE_URL: 'https://www.cab.lt/draustumo-patikra/',
 	AJAX_URL: 'https://www.cab.lt/wp-admin/admin-ajax.php',
-	DEFAULT_COUNTRY: 'LT'
+	DEFAULT_COUNTRY: 'LT',
+	// Well under Cloudflare's 100 s origin timeout in front of this app
+	TIMEOUT_MS: 20000
 }
 
 // CAB answers `main.result: "NR"` when the plate had no policy at the given time
@@ -57,7 +59,9 @@ const toContact = (subject: any): InsuranceContact | null => {
 }
 
 const cabRequest = async (params: Record<string, string>) => {
-	const pageRes = await fetch(CAB_CONFIG.BASE_URL)
+	const pageRes = await fetch(CAB_CONFIG.BASE_URL, {
+		signal: AbortSignal.timeout(CAB_CONFIG.TIMEOUT_MS)
+	})
 	const nonce = extractNonce(await pageRes.text())
 
 	const payload = new URLSearchParams({ ...params, nonce })
@@ -67,11 +71,15 @@ const cabRequest = async (params: Record<string, string>) => {
 			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
 			'X-Requested-With': 'XMLHttpRequest'
 		},
-		body: payload
+		body: payload,
+		signal: AbortSignal.timeout(CAB_CONFIG.TIMEOUT_MS)
 	})
 
 	if (!response.ok) throw new Error(`HTTP Error: ${response.status}`)
-	return response.json() as Promise<any>
+	// A block or challenge page comes back as HTML with status 200
+	return response.json().catch(() => {
+		throw new Error('CAB returned an unexpected (non-JSON) response')
+	}) as Promise<any>
 }
 
 /**
