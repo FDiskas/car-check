@@ -59,9 +59,9 @@
     "en": "Official sources",
     "lt": "Oficialūs šaltiniai"
   },
-  "trustNoData": {
-    "en": "No data stored",
-    "lt": "Duomenys nesaugomi"
+  "trustFree": {
+    "en": "Free, no sign-up",
+    "lt": "Nemokama, be registracijos"
   },
   "statRealtime": {
     "en": "Real-time",

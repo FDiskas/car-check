@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import {
     Radar, Search, Loader2, ChevronDown, ChevronRight,
     Car, Shield, Wrench, Calendar, AlertCircle, Terminal,
-    CheckCircle2, XCircle, Info, Zap, Database, Lock, History,
+    CheckCircle2, XCircle, Info, Zap, Database, History,
     Phone, Mail, Globe, MapPin, FileText,
 } from 'lucide-react'
 
@@ -168,7 +168,7 @@ const Header = ({ language, onLanguageChange }: {
                 </div>
                 <div className="leading-none">
                     <p className="font-display font-black text-white text-[15px] tracking-tight">
-                        CAR<span className="text-[#F4D03F]">API</span>
+                        car<span className="text-[#F4D03F]">.coders.lt</span>
                     </p>
                     <p className="text-[9px] uppercase tracking-[0.2em] text-white/30 mt-px">{translate.headerTagline}</p>
                 </div>
@@ -343,7 +343,7 @@ const Hero = ({ plate, onChange, onSubmit, loading, compact, heroImg }: {
                             {[
                                 { icon: Zap, label: translate.trustInstant },
                                 { icon: Database, label: translate.trustOfficial },
-                                { icon: Lock, label: translate.trustNoData },
+                                { icon: CheckCircle2, label: translate.trustFree },
                             ].map(({ icon: Icon, label }) => (
                                 <div key={label} className="flex items-center gap-1.5 text-[11px] text-white/35 font-body">
                                     <Icon className="w-3 h-3 text-[#F4D03F]/60" aria-hidden="true" />

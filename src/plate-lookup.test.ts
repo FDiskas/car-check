@@ -584,61 +584,6 @@ describe('PlateLookup.knownVehicle', () => {
 	})
 })
 
-describe('PlateLookup.knownPlates', () => {
-	let directory: string
-	let caches: LookupCaches
-
-	beforeEach(async () => {
-		directory = await mkdtemp(join(tmpdir(), 'plate-lookup-'))
-		caches = {
-			results: new PlateCache(directory, DAY_MS),
-			vins: new PlateCache(join(directory, 'vin'), 365 * DAY_MS)
-		}
-	})
-
-	afterEach(async () => {
-		await rm(directory, { recursive: true, force: true })
-	})
-
-	const knownPlateNames = async () => {
-		const known = await new PlateLookup(caches, stubSources()).knownPlates()
-		return known.map(({ plate }) => plate.toString())
-	}
-
-	it('when nothing was looked up, returns no plates', async () => {
-		expect(await knownPlateNames()).toEqual([])
-	})
-
-	it('returns plates whose cached result names a vehicle', async () => {
-		await caches.results.set(plate, { vehicleMake: 'BMW' })
-		expect(await knownPlateNames()).toEqual(['HUD898'])
-	})
-
-	it('skips plates whose cached result has no vehicle', async () => {
-		await caches.results.set(plate, { vehicleMake: null })
-		expect(await knownPlateNames()).toEqual([])
-	})
-
-	it('returns the update time of the cached result', async () => {
-		await caches.results.set(plate, {
-			vehicleMake: 'BMW',
-			updatedAt: '2026-11-30T02:44:18.573Z'
-		})
-		const [known] = await new PlateLookup(
-			caches,
-			stubSources()
-		).knownPlates()
-		expect(known!.updatedAt).toBe('2026-11-30T02:44:18.573Z')
-	})
-
-	it('does not query any source', async () => {
-		await caches.results.set(plate, { vehicleMake: 'BMW' })
-		const sources = stubSources()
-		await new PlateLookup(caches, sources).knownPlates()
-		expect(sources.calls).toEqual([])
-	})
-})
-
 describe('PlateLookup car image query', () => {
 	let directory: string
 	let caches: LookupCaches

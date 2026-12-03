@@ -9,7 +9,8 @@ Key features:
 - Exposes a RESTful API using Elysia
 - Aggregate lookup endpoint `GET /api/plate/:plateNo` with a 30-day file-based JSON cache (stored in `cache/`, renewed automatically when an expired plate is requested again)
 - Shareable plate URLs — opening `http://localhost:3000/HUD898` loads the UI and shows results for that plate
-- `/sitemap.xml` lists every plate page that has vehicle data (from the result cache); `/robots.txt` points crawlers to it
+- `/sitemap.xml` lists the home page, the LT/EN answer pages (`/lt/…`, `/en/…`) but not plate pages, which come from visitors' lookups; `/robots.txt` points crawlers to it
+- `/llms.txt` summarises the site for AI assistants; `/openapi.json` redirects to the OpenAPI description at `/api/json`
 - Includes OpenAPI documentation for easy integration
 - Designed for local development and experimentation
 

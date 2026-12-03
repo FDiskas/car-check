@@ -81,12 +81,6 @@ export type VehicleIdentity = {
 	imageUrl: string | null
 }
 
-/** A plate whose page shows a vehicle */
-export type KnownPlate = {
-	plate: PlateNumber
-	updatedAt: string | null
-}
-
 export type LookupSources = {
 	fetchInsurance(plate: PlateNumber, at?: Date): Promise<InsuranceResult>
 	/** Cached accident result or queue position — must not query CAB */
@@ -161,20 +155,6 @@ export class PlateLookup {
 			model: commercialName(cached),
 			imageUrl: cached.carImage?.src ?? null
 		}
-	}
-
-	/** Every plate `knownVehicle` recognises, without querying any source */
-	async knownPlates(): Promise<KnownPlate[]> {
-		const keys = await this.caches.results.keys()
-		const plates = await Promise.all(keys.map((key) => this.knownPlate(key)))
-		return plates.filter((known) => known !== null)
-	}
-
-	private async knownPlate(key: string): Promise<KnownPlate | null> {
-		const plate = PlateNumber.tryParse(key)
-		const cached = plate ? await this.resultWithVehicle(plate) : null
-		if (!plate || !cached) return null
-		return { plate, updatedAt: cached.updatedAt ?? null }
 	}
 
 	private async resultWithVehicle(

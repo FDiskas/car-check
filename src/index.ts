@@ -13,6 +13,9 @@ import { PlateCache } from './plate-cache'
 import { PlateLookup } from './plate-lookup'
 import { PlateNumber } from './plate-number'
 import { withPlateMeta } from './plate-page'
+import { findContentPage, renderContentPage } from './content-pages'
+import { withHomeMeta } from './home-page'
+import { llmsTxt } from './llms-txt'
 import { fetchVehicle } from './regitra-client'
 import { robotsTxt, sitemapXml } from './sitemap'
 import { VinDecoder, decodeWithAutoDev } from './vin-decoder'
@@ -164,16 +167,29 @@ const app = new Elysia()
 		},
 		{ body: t.Object({ plateNo: t.String() }) }
 	)
-	.get('/', indexHtml)
+	// The raw SPA shell. `/` and the plate pages are built from it; robots.txt keeps crawlers off it
+	.get('/app-shell', indexHtml)
+	// Home page: the shell plus meta tags, structured data and text for crawlers without JavaScript
+	.get('/', async () =>
+		htmlResponse(
+			withHomeMeta(await fetchAppShell(), { siteUrl: SITE_URL }),
+			200
+		)
+	)
+	// Answer pages in Lithuanian and English: plain HTML, readable without JavaScript
+	.get('/lt/:slug', ({ params }) => contentPageResponse('lt', params.slug))
+	.get('/en/:slug', ({ params }) => contentPageResponse('en', params.slug))
+	.get('/llms.txt', () =>
+		textResponse(llmsTxt(SITE_URL), 'text/plain;charset=utf-8')
+	)
+	// The OpenAPI description is generated at /api/json; crawlers and agents look for /openapi.json
+	.get('/openapi.json', ({ redirect }) => redirect('/api/json', 308))
 	.get('/robots.txt', () =>
 		textResponse(robotsTxt(SITE_URL), 'text/plain;charset=utf-8')
 	)
-	// Same plates as the /:plate pages that answer 200
-	.get('/sitemap.xml', async () =>
-		textResponse(
-			sitemapXml(await plateLookup.knownPlates(), SITE_URL),
-			'application/xml;charset=utf-8'
-		)
+	// Plate pages are not listed: they come from visitors' lookups
+	.get('/sitemap.xml', () =>
+		textResponse(sitemapXml(SITE_URL), 'application/xml;charset=utf-8')
 	)
 	// --- SPA ROUTE: /HUD898 serves the UI, the client reads the plate from the URL ---
 	// Plates never looked up successfully get 404 so Google skips them; the page still works for people
@@ -189,10 +205,16 @@ const app = new Elysia()
 	})
 	.listen(3000)
 
-// Bun bundles the HTML import only for native routes, so read the built page back from `/`
+// Bun bundles the HTML import only for native routes, so read the built page back from `/app-shell`
 async function fetchAppShell(): Promise<string> {
-	const response = await fetch(new URL('/', app.server!.url))
+	const response = await fetch(new URL('/app-shell', app.server!.url))
 	return response.text()
+}
+
+function contentPageResponse(lang: 'lt' | 'en', slug: string): Response {
+	const page = findContentPage(lang, slug)
+	if (!page) return htmlResponse('<!doctype html><title>404</title>Not found', 404)
+	return htmlResponse(renderContentPage(page, SITE_URL), 200)
 }
 
 function htmlResponse(html: string, status: number): Response {

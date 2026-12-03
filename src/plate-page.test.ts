@@ -17,19 +17,25 @@ const render = (make: string, model: string | null) =>
 describe('withPlateMeta', () => {
 	it('replaces the title with plate, make and model', () => {
 		expect(render('BMW', 'X4')).toContain(
-			'<title>HUD898 – BMW X4 | CarApi</title>'
+			'<title>HUD898 – BMW X4 | car.coders.lt</title>'
 		)
 	})
 
 	it('when the model is unknown, the title names the make only', () => {
 		expect(render('BMW', null)).toContain(
-			'<title>HUD898 – BMW | CarApi</title>'
+			'<title>HUD898 – BMW | car.coders.lt</title>'
 		)
 	})
 
 	it('adds a canonical link to the plate page', () => {
 		expect(render('BMW', 'X4')).toContain(
 			'<link rel="canonical" href="https://car.coders.lt/HUD898">'
+		)
+	})
+
+	it('keeps the page out of search results', () => {
+		expect(render('BMW', 'X4')).toContain(
+			'<meta name="robots" content="noindex">'
 		)
 	})
 

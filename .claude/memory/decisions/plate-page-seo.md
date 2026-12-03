@@ -19,6 +19,8 @@ Google Search Console (2026-11-28) flagged BT4E, BS92P, 1114B as "Duplicate with
 
 ### Practical Impact
 
+- Update 2026-12-03: plate pages are no longer listed in `sitemap.xml` (privacy); see [[crawlable-pages]]. `PlateLookup.knownPlates` was removed with it, and plate pages now carry `noindex` (the 200/404 split and the canonical stay).
+
 - The expiry-ignoring read matters: with a finite TTL, a valid car would otherwise flip to 404 once the TTL passes after its lookup and drop out of the index.
 - A plate gets 200 only after someone looked it up successfully at least once.
 - The client never changes `document.title`, so the server-set title stays.

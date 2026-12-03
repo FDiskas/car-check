@@ -1,36 +1,33 @@
 import { escapeMarkup } from './escape-markup'
-import type { KnownPlate } from './plate-lookup'
+import { CONTENT_PAGES, alternatesOf, pagePath, type ContentPage } from './content-pages'
 
 const absoluteUrl = (path: string, siteUrl: string): string =>
 	escapeMarkup(new URL(path, siteUrl).href)
 
-const isValidDate = (value: string): boolean =>
-	!Number.isNaN(new Date(value).getTime())
-
-const urlEntry = (loc: string, lastmod: string | null): string => {
-	const lastmodTag =
-		lastmod && isValidDate(lastmod)
-			? `<lastmod>${new Date(lastmod).toISOString()}</lastmod>`
-			: ''
-	return `\t<url><loc>${loc}</loc>${lastmodTag}</url>`
+/** Each language version lists all its versions, as Google requires for hreflang */
+const contentEntry = (page: ContentPage, siteUrl: string): string => {
+	const links = alternatesOf(page)
+		.map(
+			(alt) =>
+				`<xhtml:link rel="alternate" hreflang="${alt.lang}" href="${absoluteUrl(pagePath(alt), siteUrl)}"/>`
+		)
+		.join('')
+	return `\t<url><loc>${absoluteUrl(pagePath(page), siteUrl)}</loc>${links}</url>`
 }
 
-/** Home page plus every plate page that serves a vehicle (HTTP 200) */
-export function sitemapXml(plates: KnownPlate[], siteUrl: string): string {
-	const plateEntries = plates
-		.map(({ plate, updatedAt }) => ({
-			path: `/${plate.toString()}`,
-			updatedAt
-		}))
-		.sort((a, b) => a.path.localeCompare(b.path))
-		.map(({ path, updatedAt }) =>
-			urlEntry(absoluteUrl(path, siteUrl), updatedAt)
-		)
+/**
+ * Home page and the answer pages. Plate pages are deliberately not listed:
+ * they come from what visitors looked up, and a plate can identify a person.
+ */
+export function sitemapXml(
+	siteUrl: string,
+	contentPages: ContentPage[] = CONTENT_PAGES
+): string {
 	return [
 		'<?xml version="1.0" encoding="UTF-8"?>',
-		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-		urlEntry(absoluteUrl('/', siteUrl), null),
-		...plateEntries,
+		'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">',
+		`\t<url><loc>${absoluteUrl('/', siteUrl)}</loc></url>`,
+		...contentPages.map((page) => contentEntry(page, siteUrl)),
 		'</urlset>',
 		''
 	].join('\n')
@@ -40,6 +37,7 @@ export function robotsTxt(siteUrl: string): string {
 	return [
 		'User-agent: *',
 		'Allow: /',
+		'Disallow: /app-shell',
 		'',
 		`Sitemap: ${new URL('/sitemap.xml', siteUrl).href}`,
 		''

@@ -1,6 +1,6 @@
-import { escapeMarkup as escapeHtml } from './escape-markup'
 import type { VehicleIdentity } from './plate-lookup'
 import type { PlateNumber } from './plate-number'
+import { SITE_NAME, absoluteUrl, metaTags } from './site'
 
 export type PlatePageMeta = {
 	plate: PlateNumber
@@ -17,27 +17,13 @@ export function withPlateMeta(shell: string, meta: PlatePageMeta): string {
 	const vehicleName = [meta.vehicle.make, meta.vehicle.model]
 		.filter(Boolean)
 		.join(' ')
-	const title = escapeHtml(`${plate} – ${vehicleName} | CarApi`)
-	const description = escapeHtml(
-		`${vehicleName} (${plate}): insurance, registration, technical inspection and accident history in Lithuania.`
-	)
-	const canonical = escapeHtml(new URL(`/${plate}`, meta.siteUrl).href)
-	const imageUrl = meta.vehicle.imageUrl
-
-	const tags = [
-		`<title>${title}</title>`,
-		`<meta name="description" content="${description}">`,
-		`<link rel="canonical" href="${canonical}">`,
-		`<meta property="og:type" content="website">`,
-		`<meta property="og:title" content="${title}">`,
-		`<meta property="og:description" content="${description}">`,
-		`<meta property="og:url" content="${canonical}">`,
-		...(imageUrl
-			? [
-					`<meta property="og:image" content="${escapeHtml(imageUrl)}">`,
-					`<meta name="twitter:card" content="summary_large_image">`
-				]
-			: [])
-	]
+	const tags = metaTags({
+		title: `${plate} – ${vehicleName} | ${SITE_NAME}`,
+		description: `${vehicleName} (${plate}): insurance, registration, technical inspection and accident history in Lithuania.`,
+		canonical: absoluteUrl(`/${plate}`, meta.siteUrl),
+		imageUrl: meta.vehicle.imageUrl,
+		// A plate can identify a person, so these pages stay out of search results
+		noindex: true
+	})
 	return shell.replace(/<title>[^<]*<\/title>/, tags.join('\n\t'))
 }
